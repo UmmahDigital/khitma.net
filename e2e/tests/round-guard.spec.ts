@@ -8,7 +8,7 @@ import { ajzaMap, buildAjza, createSequentialGroup, JUZ_STATUS, JuzSpec, newGrou
 // twice and the other reader lost her place. The app sends the round it showed with each juz change, and the rules
 // (firestore.rules) refuse a change for a round that has ended.
 
-const { BOOKED, DONE } = JUZ_STATUS;
+const { IDLE, BOOKED, DONE } = JUZ_STATUS;
 const ADMIN = 'ليندا';
 const PROJECT = 'demo-khitma';
 const DOCUMENTS = `http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents`;
@@ -51,6 +51,9 @@ const juzValue = (index: number, owner: string, status: number) => ({
   mapValue: { fields: { index: { integerValue: String(index) }, owner: { stringValue: owner }, status: { integerValue: String(status) } } },
 });
 const roundValue = (round: number) => ({ mapValue: { fields: { round: { integerValue: String(round) } } } });
+const ajzaValue = (ajza: Array<{ index: number; owner: string; status: number }>) => ({
+  mapValue: { fields: Object.fromEntries(ajza.map((juz) => [String(juz.index), juzValue(juz.index, juz.owner, juz.status)])) },
+});
 
 test.describe('a juz changed for a round that has ended', () => {
   test('is refused, instead of landing on another reader’s juz in the new round', async ({ browser }) => {
@@ -127,5 +130,63 @@ test.describe('a juz changed for a round that has ended', () => {
       body: JSON.stringify({ fields: { joined: { integerValue: '1' } } }),
     });
     expect(refs.status).toBe(200);
+  });
+});
+
+// Versions of the app from before 7 November 2026 don't send their round, so the rules can't tell a change made on a
+// page that still showed an earlier round. On 15 November one of them marked done, in a daily khitma, the juz that
+// had been the member's the round before: it landed on the reader who had it now, already done. Her name was gone,
+// and the member's was on two ajza.
+test.describe('a juz changed from a version of the app that doesn’t send its round', () => {
+  test('the rules: it may not take another reader’s name away; booking, finishing, freeing and round starts go through', async () => {
+    const groupId = newGroupId('guard-old-app');
+    await createSequentialGroup(groupId, {
+      author: ADMIN,
+      cycle: 5,
+      assigned: { ...rotation(BOOKED), 14: { owner: 'فردوس', status: DONE }, 30: { owner: '', status: IDLE } },
+    });
+    const oldApp = (index: number, owner: string, status: number) =>
+      clientUpdate(groupId, { ajza: { mapValue: { fields: { [index]: juzValue(index, owner, status) } } } }, [`ajza.\`${index}\``]);
+
+    // Juz 14 was إسراء's the round before; فردوس has read it in this one.
+    expect(await oldApp(13, 'إسراء', DONE)).toBe(403);
+    expect(await storedJuz(groupId, 14)).toEqual(['فردوس', DONE]);
+    expect(await oldApp(22, 'فاطمة', DONE)).toBe(403);
+    expect(await oldApp(22, 'فاطمة', BOOKED)).toBe(403);
+    expect(await storedJuz(groupId, 23)).toEqual(['مريم', BOOKED]);
+
+    // Her own juz, a free one, freeing one, and taking back a ✓, as before.
+    expect(await oldApp(23, 'فاطمة', DONE)).toBe(200);
+    expect(await oldApp(23, 'فاطمة', BOOKED)).toBe(200);
+    expect(await oldApp(29, 'إسراء', BOOKED)).toBe(200);
+    expect(await oldApp(29, 'إسراء', DONE)).toBe(200);
+    expect(await oldApp(0, '', IDLE)).toBe(200);
+    expect(await storedJuz(groupId, 24)).toEqual(['فاطمة', BOOKED]);
+    expect(await storedJuz(groupId, 30)).toEqual(['إسراء', DONE]);
+    expect(await storedJuz(groupId, 1)).toEqual(['', IDLE]);
+    // Settings don't touch the ajza.
+    expect(await clientUpdate(groupId, { title: { stringValue: 'ختمة يومية' } }, ['title'])).toBe(200);
+
+    // A round started from it: everyone moves on one juz.
+    const ajza = (await getDoc(`groups/${groupId}`))!.ajza;
+    const next = Array.from({ length: 30 }, (_, i) => {
+      const before = ajza[String((i + 29) % 30)];
+      return { index: i, owner: before.owner, status: before.owner ? BOOKED : IDLE };
+    });
+    expect(await clientUpdate(groupId, { cycle: { integerValue: '6' }, ajza: ajzaValue(next) }, ['cycle', 'ajza'])).toBe(200);
+    expect(await storedJuz(groupId, 15)).toEqual(['فردوس', BOOKED]);
+
+    // Today's app sends its round: an admin may write another name in the names list.
+    expect(await clientUpdate(groupId, { ajza: { mapValue: { fields: { '14': juzValue(14, 'فردوس أحمد', BOOKED) } } }, lastJuzUpdate: roundValue(6) }, ['ajza.`14`', 'lastJuzUpdate'])).toBe(200);
+    expect(await storedJuz(groupId, 15)).toEqual(['فردوس أحمد', BOOKED]);
+  });
+
+  test('the rules: a khitma stored the old way, as a list, is unaffected', async () => {
+    const groupId = newGroupId('guard-old-list');
+    await createSequentialGroup(groupId, { author: ADMIN, cycle: 5, format: 'array', assigned: rotation(BOOKED) });
+    const ajza = buildAjza(rotation(BOOKED)).map((juz) => (juz.index === 22 ? { ...juz, owner: 'فاطمة', status: DONE } : juz));
+    const list = { arrayValue: { values: ajza.map((juz) => juzValue(juz.index, juz.owner, juz.status)) } };
+
+    expect(await clientUpdate(groupId, { ajza: list }, ['ajza'])).toBe(200);
   });
 });

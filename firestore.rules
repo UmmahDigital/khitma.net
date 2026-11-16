@@ -10,16 +10,60 @@ service cloud.firestore {
 
     match /groups/{groupId} {
       allow create;
-      allow update: if !juzChangeForAnEndedRound();
+      allow update: if !juzChangeForAnEndedRound() && !olderAppWritesOverAName();
     }
 
     // A juz changed on a page that still showed an earlier round (the phone's copy on a slow connection, an offline
     // change sent later, a page left open overnight) would land on the round that replaced it, on another reader's
     // juz. The app sends the round it showed with every juz change (lastJuzUpdate.round); it must be the round under
-    // way. Writes that don't touch lastJuzUpdate (older versions of the app, round starts, settings) are unaffected.
+    // way. Writes that don't touch lastJuzUpdate (older versions of the app, round starts, settings) pass this check;
+    // older versions' juz changes have their own, olderAppWritesOverAName.
     function juzChangeForAnEndedRound() {
       return request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastJuzUpdate'])
         && request.resource.data.lastJuzUpdate.round != request.resource.data.get('cycle', 0);
+    }
+
+    // Versions of the app from before 7 November 2026, still open on some phones, don't send their round, and change
+    // one juz at a time. From them, a juz with a reader's name may not take a different name: a member's name put on
+    // another reader's juz is what a change for an ended round looks like (her name on two ajza, the other reader's
+    // gone). Booking a free juz, finishing or freeing one, and round starts (which change the round) go through. Ajza
+    // stored as a list, the oldest format, can't be compared juz by juz and are unaffected.
+    function olderAppWritesOverAName() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return changed.hasAny(['ajza'])
+        && !changed.hasAny(['lastJuzUpdate', 'cycle', 'roundStartedAt'])
+        && resource.data.get('ajza', null) is map
+        && request.resource.data.get('ajza', null) is map
+        && nameWrittenOverOneJuz(request.resource.data.ajza.diff(resource.data.ajza).affectedKeys());
+    }
+
+    // Rules have no loops: the changed juz is found by its key, '0' to '29', and only it is compared. A change to
+    // several ajza isn't an older app's and isn't checked. A request may evaluate at most 1,000 expressions; this
+    // takes at most about 350.
+    function nameWrittenOverOneJuz(c) {
+      return c.size() == 1 && (
+        ('0' in c && nameWrittenOver('0')) || ('1' in c && nameWrittenOver('1')) || ('2' in c && nameWrittenOver('2'))
+        || ('3' in c && nameWrittenOver('3')) || ('4' in c && nameWrittenOver('4')) || ('5' in c && nameWrittenOver('5'))
+        || ('6' in c && nameWrittenOver('6')) || ('7' in c && nameWrittenOver('7')) || ('8' in c && nameWrittenOver('8'))
+        || ('9' in c && nameWrittenOver('9')) || ('10' in c && nameWrittenOver('10')) || ('11' in c && nameWrittenOver('11'))
+        || ('12' in c && nameWrittenOver('12')) || ('13' in c && nameWrittenOver('13')) || ('14' in c && nameWrittenOver('14'))
+        || ('15' in c && nameWrittenOver('15')) || ('16' in c && nameWrittenOver('16')) || ('17' in c && nameWrittenOver('17'))
+        || ('18' in c && nameWrittenOver('18')) || ('19' in c && nameWrittenOver('19')) || ('20' in c && nameWrittenOver('20'))
+        || ('21' in c && nameWrittenOver('21')) || ('22' in c && nameWrittenOver('22')) || ('23' in c && nameWrittenOver('23'))
+        || ('24' in c && nameWrittenOver('24')) || ('25' in c && nameWrittenOver('25')) || ('26' in c && nameWrittenOver('26'))
+        || ('27' in c && nameWrittenOver('27')) || ('28' in c && nameWrittenOver('28')) || ('29' in c && nameWrittenOver('29'))
+      );
+    }
+
+    // Booked or done before and after (status 1 or 2), each time with a name, not the same one.
+    function nameWrittenOver(key) {
+      return hasReader(resource.data.ajza.get(key, null))
+        && hasReader(request.resource.data.ajza.get(key, null))
+        && request.resource.data.ajza[key].owner != resource.data.ajza[key].owner;
+    }
+
+    function hasReader(juz) {
+      return juz is map && juz.get('status', 0) != 0 && juz.get('owner', '') is string && juz.get('owner', '') != '';
     }
 
     match /notifications/{document=**} {

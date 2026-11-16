@@ -53,9 +53,11 @@ Groups are kept on the phone (Firestore's persistent cache in IndexedDB, `src/ap
 
 A juz change carries the round it was made for (`lastJuzUpdate.round`), and the rules (`firestore.rules`) refuse one for a round that has ended: from a page that still showed yesterday's round, or sent when the connection came back, it would land on another reader's juz in the new round, and her name would appear twice. The member is told («بدأت ختمة جديدة، فلم يُسجَّل التغيير على الجزء 24…») and the app reports `juz_change_refused`. The done confirmation also checks, after «نعم», that the round is still the one it was opened in.
 
+Versions of the app from before 7 November 2026 don't send their round, and some phones keep one open for weeks (the update is offered, not forced). From them, the rules refuse a change that puts a name on a juz that has another reader's name; booking a free juz, finishing or freeing one, and round starts go through. In November, about 4% of active groups still received changes from such versions, and one put a member's name over another reader's finished juz in a daily khitma.
+
 ## Firestore rules
 
-CI deploys Hosting only. After changing `firestore.rules`, deploy them by hand: `npx firebase deploy --only firestore:rules --project quran-khitma`. The end-to-end tests run the app against them in the emulator (`e2e/tests/round-guard.spec.ts` checks them directly too).
+CI deploys Hosting only. After changing `firestore.rules`, deploy them by hand: `npx firebase deploy --only firestore:rules --project quran-khitma`. The end-to-end tests run the app against them in the emulator (`e2e/tests/round-guard.spec.ts` checks them directly too). Rules have no loops (the check of an older app's change finds its juz by its key, one of 30), and a request may evaluate at most 1,000 expressions: one that goes over is refused. Before deploying a change to them, evaluate it in Google's own engine with `projects:test` of the Firebase Rules API, which runs a ruleset on sample documents without deploying it.
 
 ## Repeating khitmas
 
