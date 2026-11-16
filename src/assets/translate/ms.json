@@ -373,10 +373,6 @@
   "dialog": {
     "yes": "Ya",
     "no": "Tidak",
-    "update": "Kemas kini aplikasi",
-    "updateDesc": "Versi baharu laman ini telah tersedia. Mahu menggunakannya sekarang? Kemas kini tidak akan menjejaskan kumpulan atau juzuk anda.",
-    "updateNow": "Kemas kini sekarang",
-    "later": "Nanti",
     "header": "Sunting butiran khatam",
     "title": "Tajuk khatam",
     "more": "Teks tambahan (pilihan)",

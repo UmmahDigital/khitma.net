@@ -47,13 +47,26 @@ Run `npm run build:prod` for a production build. The build artifacts will be sto
 
 The Firebase SDK stays on version 11: version 12 and later add about 50 kB to every first visit (transferred), for Firestore features the app doesn't use. Check a new major against `.browserslistrc` the way the README describes for Angular (the old-browser project and a real Chromium 79).
 
+## Updates
+
+The app has no service worker. Until November 2026 it had Angular's, which served the app from the phone: the first opening after a release still ran the one before, and a page kept open stayed on its release until it was reloaded, for weeks on some phones (the update dialog had «لاحقًا»). One wrote a member's name over another's in a daily khitma (see "Offline"). Now every opening gets the current release: the page is revalidated (`no-cache` in `firebase.json`) and names the release's bundles, which browsers keep for a year (`immutable`: their names change with their content).
+
+A page that stays open still keeps the release and the data it loaded, so (`src/app/stale-page.ts`):
+
+- back on the screen after an hour or more in the background, it loads again; not while a dialog is open or something is being typed, and only if the server answers (offline, it stays as it is, with the phone's copy);
+- going to a page of the app whose file a release has replaced (Hosting keeps only the current release's files), it loads again, at that page; `index.html` does the same when its own scripts are missing, for a page sent just before a release. At most once a minute, so that a file really missing doesn't make it reload in a loop.
+
+Phones that installed the old worker get `src/ngsw-worker.js` from its address when the app is next opened: it deletes the old worker's caches, unregisters, and loads again the pages the old worker was serving. Keep it: a phone that hasn't opened the app since still has the old worker. `e2e/tests/updates.spec.ts` checks all three.
+
+Speed, measured on a phone network (150 ms and 1.6 Mbit/s, the CPU four times slower than a laptop's): a first visit is faster without the worker, which downloaded the whole app a second time, and Angular preloads the first bundles again (`modulepreload`, left out when there is a worker): 0.15 s sooner for the home page, 0.5 s from a group link (now compressed, see "Link previews"), with a quarter less to download. A returning visit costs one round trip, the page's revalidation (0.06 s on 4G, 0.15 s on that network); `index.html` preloads the translations meanwhile.
+
 ## Offline
 
-Groups are kept on the phone (Firestore's persistent cache in IndexedDB, `src/app/firestore.ts`): a group opened before opens at once, even when the server can't be reached, and changes made offline (booking or finishing a juz) are sent when the connection returns, even after the page was closed. A bar at the bottom of the screen says so while the phone is offline. Starting the next round reads the group from the server, in a transaction, so a page opened from the cache can't overwrite newer changes; offline, the admin is told it needs a connection.
+Groups are kept on the phone (Firestore's persistent cache in IndexedDB, `src/app/firestore.ts`): a group opened before shows at once from the phone's copy, even when Firestore can't be reached, and changes made offline (booking or finishing a juz) are sent when the connection returns, even after the page was closed. The app's own files come from the server each time it's opened (it has no service worker, see "Updates"), so a phone with no connection at all can't open it. A bar at the bottom of the screen says so while the phone is offline. Starting the next round reads the group from the server, in a transaction, so a page opened from the cache can't overwrite newer changes; offline, the admin is told it needs a connection.
 
 A juz change carries the round it was made for (`lastJuzUpdate.round`), and the rules (`firestore.rules`) refuse one for a round that has ended: from a page that still showed yesterday's round, or sent when the connection came back, it would land on another reader's juz in the new round, and her name would appear twice. The member is told («بدأت ختمة جديدة، فلم يُسجَّل التغيير على الجزء 24…») and the app reports `juz_change_refused`. The done confirmation also checks, after «نعم», that the round is still the one it was opened in.
 
-Versions of the app from before 7 November 2026 don't send their round, and some phones keep one open for weeks (the update is offered, not forced). From them, the rules refuse a change that puts a name on a juz that has another reader's name; booking a free juz, finishing or freeing one, and round starts go through. In November, about 4% of active groups still received changes from such versions, and one put a member's name over another reader's finished juz in a daily khitma.
+Versions of the app from before 7 November 2026 don't send their round, and some phones kept one open for weeks (the update was offered, not forced; see "Updates"). From them, the rules refuse a change that puts a name on a juz that has another reader's name; booking a free juz, finishing or freeing one, and round starts go through. In November, about 4% of active groups still received changes from such versions, and one put a member's name over another reader's finished juz in a daily khitma.
 
 ## Firestore rules
 
@@ -159,9 +172,16 @@ Further back, restore a backup into a new database, then export from it and impo
 
 Shared group links (`/group/{id}`) are answered by a small Cloud Function (`functions/`): it returns the app's
 `index.html` with the khitma's title and progress in its preview tags, marked `noindex` (see `functions/preview.js`).
-Firebase Hosting sends those links to it (`firebase.json` rewrites), and its CDN keeps each answer for 5 minutes and
-purges it on every deploy.
+Firebase Hosting sends those links to it (`firebase.json` rewrites). It answers compressed (Hosting compresses only
+static files: 16 kB instead of 114) and says how long Hosting's CDN keeps the answer (`functions/response.js`): a day
+for someone opening the link (browsers send `Sec-Fetch-Dest: document`), 5 minutes for link previews, whose progress
+should be current; `Vary: Sec-Fetch-Dest` keeps the two apart, and every deploy empties the CDN. The app has no service
+worker (see "Updates"), so every opening of a group link reaches the CDN or this function, which takes about half a
+second more: the copy for people lasts as long as a release.
 
+- Hosting's header rules are matched before rewrites and override the function's own headers, so no rule in
+  `firebase.json` may set `Cache-Control` for `/group/{id}`: the `no-cache` rule for pages is a regular expression that
+  leaves it out (RE2, which has no lookahead: hence its long form). `e2e/tests/hosting.spec.ts` checks it.
 - The function revalidates `index.html` on every request (an ETag check), because a copy from before a deploy would name
   bundles that no longer exist. It reads it from the site the visitor used, so preview channels work too
   (`functions/shell.js`).
@@ -172,6 +192,9 @@ purges it on every deploy.
 - Deploy the function before Hosting starts pointing at it:
   `cd functions && npm ci && cd .. && firebase deploy --only functions:groupPreview --project quran-khitma`.
   CI deploys Hosting only, so a change in `functions/` is deployed by hand the same way.
+- After deploying both, check a group's link: `curl -sI -H 'Accept-Encoding: br' -H 'Sec-Fetch-Dest: document'
+  https://khitma.net/group/{id}` answers `s-maxage=86400` and `content-encoding: br` (and `x-cache: HIT` the second
+  time); without `Sec-Fetch-Dest`, as a link preview asks, `s-maxage=300`.
 - Tests: `cd functions && npm test`.
 - Locally: `echo SITE_ORIGIN=http://127.0.0.1:5000 > functions/.env.local`, then
   `firebase emulators:start --only hosting,functions,firestore --project demo-khitma` and open `/group/{id}`.

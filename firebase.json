@@ -51,7 +51,7 @@
         ]
       },
       {
-        "source": "**/!(*.*)",
+        "regex": "^(?:/|/(?:[^g/.][^/.]*|g|g[^r/.][^/.]*|gr|gr[^o/.][^/.]*|gro|gro[^u/.][^/.]*|grou|grou[^p/.][^/.]*|group[^/.]+)|/(?:[^g/][^/]*|g|g[^r/][^/]*|gr|gr[^o/][^/]*|gro|gro[^u/][^/]*|grou|grou[^p/][^/]*|group[^/]+)/(?:[^/]*/)*[^/.]*|/group/?|/group/[^/]*/(?:[^/]*/)*[^/.]*)$",
         "headers": [
           {
             "key": "Cache-Control",
@@ -69,16 +69,7 @@
         ]
       },
       {
-        "source": "/group/*",
-        "headers": [
-          {
-            "key": "Cache-Control",
-            "value": "public, max-age=0, s-maxage=300"
-          }
-        ]
-      },
-      {
-        "source": "/@(index.html|ngsw.json|ngsw-worker.js|safety-worker.js|worker-basic.min.js|firebase-messaging-sw.js|manifest.webmanifest)",
+        "source": "/@(index.html|ngsw-worker.js|firebase-messaging-sw.js|manifest.webmanifest)",
         "headers": [
           {
             "key": "Cache-Control",

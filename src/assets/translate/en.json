@@ -373,10 +373,6 @@
   "dialog": {
     "yes": "Yes",
     "no": "No",
-    "update": "Update the app",
-    "updateDesc": "A new version of the site is available. Would you like to use it now? Updating won’t affect your groups or your juz.",
-    "updateNow": "Update now",
-    "later": "Later",
     "header": "Edit the khitma details",
     "title": "Khitma title",
     "more": "Additional text (optional)",

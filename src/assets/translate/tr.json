@@ -373,10 +373,6 @@
   "dialog": {
     "yes": "Evet",
     "no": "Hayır",
-    "update": "Uygulamayı güncelle",
-    "updateDesc": "Sitenin yeni bir sürümü var. Şimdi kullanmak ister misiniz? Güncelleme, gruplarınızı ve cüzlerinizi etkilemez.",
-    "updateNow": "Şimdi güncelle",
-    "later": "Daha sonra",
     "header": "Hatim bilgilerini düzenle",
     "title": "Hatim başlığı",
     "more": "Ek açıklama (isteğe bağlı)",

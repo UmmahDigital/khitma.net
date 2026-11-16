@@ -2,6 +2,7 @@ import { onRequest } from 'firebase-functions/v2/https';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { previewText, previewUrl, withPreview } from './preview.js';
+import { cacheControl, encode, isBrowserNavigation } from './response.js';
 import { createShell, RETRY_PAGE, siteOrigin } from './shell.js';
 
 // See preview.js. Firebase Hosting rewrites /group/{id} here (firebase.json); every other path is untouched.
@@ -12,10 +13,6 @@ const shell = createShell();
 
 /** The address shared links use, for og:url (local testing sets another). */
 const SITE = process.env.SITE_ORIGIN || 'https://khitma.net';
-
-// Hosting's CDN keeps each answer for 5 minutes (a link posted in a WhatsApp group is opened in bursts) and purges it
-// on every deploy. Browsers always revalidate: the page names the release's bundles.
-const CACHED = 'public, max-age=0, s-maxage=300';
 
 /** The {id} of /group/{id}, if it can be a Firestore document id. */
 function groupId(path) {
@@ -51,7 +48,7 @@ export const groupPreview = onRequest(
       return;
     }
     let html = page.value.html;
-    let cache = 'public, max-age=0, s-maxage=60';
+    let found = false;
     if (group.status === 'rejected') {
       // The app itself still works without the preview tags.
       console.error(group.reason);
@@ -59,16 +56,22 @@ export const groupPreview = onRequest(
       try {
         const lang = typeof req.query.hl === 'string' ? req.query.hl : undefined;
         html = withPreview(html, { ...previewText(group.value.data(), lang), url: previewUrl(SITE, id, lang) });
-        cache = CACHED;
+        found = true;
       } catch (error) {
         console.error(error);
       }
     }
+    // How long Hosting's CDN keeps it (response.js), and a copy for each kind of request: compressed or not, and for
+    // someone opening the link or a link preview.
+    const browser = isBrowserNavigation(req.get('sec-fetch-dest'));
+    const { body, encoding } = encode(html, req.get('accept-encoding'));
     res
-      .set('Cache-Control', page.value.stale ? 'no-store' : cache)
-      .set('X-Robots-Tag', 'noindex')
-      .status(200)
-      .type('html')
-      .send(html);
+      .set('Cache-Control', cacheControl({ stale: page.value.stale, browser, found }))
+      .set('Vary', 'Accept-Encoding, Sec-Fetch-Dest')
+      .set('X-Robots-Tag', 'noindex');
+    if (encoding) {
+      res.set('Content-Encoding', encoding);
+    }
+    res.status(200).type('html').send(body);
   }
 );

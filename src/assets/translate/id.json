@@ -373,10 +373,6 @@
   "dialog": {
     "yes": "Ya",
     "no": "Tidak",
-    "update": "Perbarui aplikasi",
-    "updateDesc": "Versi baru situs ini sudah tersedia. Ingin menggunakannya sekarang? Pembaruan tidak akan memengaruhi grup maupun juz Anda.",
-    "updateNow": "Perbarui sekarang",
-    "later": "Nanti",
     "header": "Ubah detail khataman",
     "title": "Judul khataman",
     "more": "Teks tambahan (opsional)",

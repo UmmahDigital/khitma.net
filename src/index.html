@@ -13,6 +13,19 @@
   <!-- Light or dark as picked with the toolbar button (src/app/theme.ts), before the first paint: for the loading
        screen below, and the browser's own parts. -->
   <script>try{var m=localStorage.getItem('theme');if(m==='light'||m==='dark'){document.documentElement.setAttribute('data-theme',m);document.documentElement.style.setProperty('color-scheme',m==='dark'?'dark':'only light')}}catch(e){}</script>
+  <!-- A page sent just before a release asks for files the release has replaced (Hosting keeps only the current
+       release's): it loads again, once a minute at most (the same count as src/app/stale-page.ts). -->
+  <script>
+    window.addEventListener('error', function (event) {
+      var file = event.target && (event.target.src || event.target.href);
+      if (!file || !/\/(main|polyfills|chunk|styles)-\w+\.(js|css)$/.test(file)) return;
+      try {
+        if (Date.now() - (Number(sessionStorage.getItem('reloadedForMissingFile')) || 0) < 60000) return;
+        sessionStorage.setItem('reloadedForMissingFile', String(Date.now()));
+        location.reload();
+      } catch (e) {}
+    }, true);
+  </script>
   <title>ختمة.نت — ختمة القرآن الكريم جماعيًّا</title>
   <meta name="description" content="أنشئ ختمة قرآن جماعيّة مجّانًا، وشارك رابطها عبر واتساب ليختار كلّ مشارك جزءًا ويقرأه، وتابعوا معًا تقدّم الختمة حتى تتمّ. بلا تسجيل ولا تثبيت.">
 
@@ -225,6 +238,13 @@
       if (firstVisit) {
         localStorage.setItem('lng', lng);
       }
+      // The texts (src/app/service/common.service.ts) come with the app's own files rather than after them.
+      var texts = document.createElement('link');
+      texts.rel = 'preload';
+      texts.as = 'fetch';
+      texts.crossOrigin = 'anonymous';
+      texts.href = 'assets/translate/' + lng + '.json';
+      document.head.appendChild(texts);
     } catch (e) {}
   </script>
 

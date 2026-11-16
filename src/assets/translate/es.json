@@ -373,10 +373,6 @@
   "dialog": {
     "yes": "Sí",
     "no": "No",
-    "update": "Actualizar la aplicación",
-    "updateDesc": "Hay una nueva versión del sitio. ¿Quieres usarla ahora? La actualización no afecta a tus grupos ni a tus juz.",
-    "updateNow": "Actualizar ahora",
-    "later": "Más tarde",
     "header": "Editar los detalles de la khitma",
     "title": "Título de la khitma",
     "more": "Texto adicional (opcional)",

@@ -2,6 +2,7 @@ import { ErrorHandler, Injectable } from '@angular/core';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { take } from 'rxjs/operators';
 import { GoogleAnalyticsService } from './analytics';
+import { recoverFromMissingFile } from './stale-page';
 
 // What goes wrong on people's phones, sent to analytics like any event (so without names or titles):
 // - `app_error`: an error the app didn't handle;
@@ -44,6 +45,8 @@ export class ReportingErrorHandler extends ErrorHandler {
   override handleError(error: unknown): void {
     super.handleError(error);
     this.report(error, 'angular');
+    // A file loaded on demand (the QR code's library…) that a release has replaced: the page loads again.
+    recoverFromMissingFile(error);
   }
 
   /** Errors outside Angular: in old browsers' polyfills, scripts, or promises nobody waited for. */
@@ -54,7 +57,10 @@ export class ReportingErrorHandler extends ErrorHandler {
         this.report(event.error ?? event.message, 'window');
       }
     });
-    window.addEventListener('unhandledrejection', (event) => this.report(event.reason, 'promise'));
+    window.addEventListener('unhandledrejection', (event) => {
+      this.report(event.reason, 'promise');
+      recoverFromMissingFile(event.reason, window);
+    });
   }
 
   report(error: unknown, source: 'angular' | 'window' | 'promise'): void {

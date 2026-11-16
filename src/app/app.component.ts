@@ -1,7 +1,7 @@
 import { Component, OnInit, ViewEncapsulation, ChangeDetectionStrategy, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconRegistry } from '@angular/material/icon';
-import { Router, Event, NavigationStart, NavigationEnd } from '@angular/router';
+import { Router, Event, NavigationStart, NavigationEnd, NavigationError } from '@angular/router';
 import { GoogleAnalyticsService } from './analytics';
 import { CelebrationService } from './celebration.service';
 import { NotificationsService } from './notifications.service';
@@ -9,6 +9,7 @@ import { PwaService } from './pwa.service';
 import { CommonService } from './service/common.service';
 import { SeoService } from './seo.service';
 import { PopMenuComponent } from './shared/pop-menu/pop-menu.component';
+import { isMissingFileError, reloadForMissingFile } from './stale-page';
 import { currentTheme, onPhoneThemeChange, setTheme } from './theme';
 
 
@@ -67,6 +68,10 @@ export class AppComponent {
         // window.scroll(0, 0);
 
         document.querySelector('#app-content').scrollTo(0, 0);
+      }
+      else if (event instanceof NavigationError && isMissingFileError(event.error)) {
+        // A page opened before a release, going to a page of the app it hasn't loaded yet (stale-page.ts).
+        reloadForMissingFile(window, event.url);
       }
     });
 

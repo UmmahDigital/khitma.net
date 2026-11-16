@@ -373,10 +373,6 @@
   "dialog": {
     "yes": "Oui",
     "no": "Non",
-    "update": "Mettre à jour l’application",
-    "updateDesc": "Une nouvelle version du site est disponible. Voulez-vous l’utiliser maintenant ? La mise à jour n’affecte ni vos groupes ni vos juz.",
-    "updateNow": "Mettre à jour",
-    "later": "Plus tard",
     "header": "Modifier les détails de la khitma",
     "title": "Titre de la khitma",
     "more": "Texte supplémentaire (facultatif)",

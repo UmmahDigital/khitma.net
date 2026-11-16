@@ -1,5 +1,5 @@
 import { Browser, expect, Page, test } from '@playwright/test';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { joinedGroups, openApp, OUTSIDE_RAMADAN, openedUrls, whatsappText } from '../support/app';
 import { createSequentialGroup, JUZ_STATUS, newGroupId } from '../support/fixtures';
@@ -91,28 +91,6 @@ test.describe('the language pages', () => {
     await expect(page).toHaveURL(/\/$/);
     expect(await pageLanguage(page)).toEqual(['ar', 'rtl']);
     expect(await storedLanguage(page)).toBe('ar');
-  });
-
-  test('the service worker leaves the language pages and the guides to the server', async () => {
-    // ngsw.json as the production build writes it (the e2e build has no service worker), with Angular's own code.
-    type Generator = new (fs: object, baseHref: string) => { process(config: unknown): Promise<{ navigationUrls: { positive: boolean; regex: string }[] }> };
-    const { Generator } = (await import('@angular/service-worker/config' as string)) as { Generator: Generator };
-    const config = JSON.parse(readFileSync(join(__dirname, '../../ngsw-config.json'), 'utf8'));
-    const noFiles = { list: async () => [], read: async () => '', hash: async () => '', write: async () => undefined };
-    const { navigationUrls } = await new Generator(noFiles, '/').process(config);
-    // As ngsw-worker.js decides that a page is the app's: an included pattern matches it, and no excluded one.
-    const matches = (positive: boolean, path: string) =>
-      navigationUrls.some((url) => url.positive === positive && new RegExp(url.regex).test(path));
-    const appServes = (path: string) => matches(true, path) && !matches(false, path);
-
-    const pages = readdirSync(join(__dirname, '../../src/landing'));
-    expect(pages).toEqual(expect.arrayContaining(CLUSTER.filter((code) => code !== 'ar')));
-    for (const path of [...pages.flatMap((code) => [`/${code}/`, `/${code}`]), '/guide', '/guide/', '/guide/faq/']) {
-      expect(appServes(path), path).toBe(false);
-    }
-    for (const path of ['/', '/new', '/me/groups', '/about', '/group/abc', '/group/abc/invite']) {
-      expect(appServes(path), path).toBe(true);
-    }
   });
 
   test('the sitemap gives the home page and every language page their alternates', async ({ request }) => {

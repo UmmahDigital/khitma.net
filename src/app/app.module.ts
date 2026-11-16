@@ -4,7 +4,6 @@ import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/com
 import { MAT_BUTTON_TOGGLE_DEFAULT_OPTIONS } from '@angular/material/button-toggle';
 import { MAT_DIALOG_DEFAULT_OPTIONS, MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { Routes, RouterModule } from '@angular/router';
-import { ServiceWorkerModule } from '@angular/service-worker';
 import { environment } from '../environments/environment';
 import { AnalyticsModule, GoogleAnalyticsService } from './analytics';
 import { AppComponent } from './app.component';
@@ -20,6 +19,7 @@ import { Group_Pages_Component } from './pages/group/group-dashboard/group-types
 import { Group_SameTask_Component } from './pages/group/group-dashboard/group-types/sametask/sametask.component';
 import { Group_Sequential_Component } from './pages/group/group-dashboard/group-types/sequential/sequential.component';
 import { CommonService } from './service/common.service';
+import { isTyping, reloadWhenBackAfterLong } from './stale-page';
 
 // `data.screen` names each screen in analytics (see analytics.ts): page titles can't be used, as they carry group names.
 // Most visitors arrive on a group link, so the home and group pages are in the first download; the other pages load
@@ -111,9 +111,6 @@ const routes: Routes = [
       scrollPositionRestoration: 'enabled',
     }),
     AnalyticsModule.forRoot(environment.firebaseConfig.measurementId),
-    ServiceWorkerModule.register('ngsw-worker.js', {
-      enabled: environment.production && !environment.useEmulators,
-    }),
   ],
   providers: [
     // Keep the original toggle look: no check mark on the selected option (shown by default since Material 17).
@@ -136,7 +133,10 @@ const routes: Routes = [
     { provide: ErrorHandler, useClass: ReportingErrorHandler },
     provideAppInitializer(() => {
       (inject(ErrorHandler) as ReportingErrorHandler).listenToWindow(window);
-      watchDialogs(inject(MatDialog), inject(GoogleAnalyticsService), window);
+      const dialog = inject(MatDialog);
+      watchDialogs(dialog, inject(GoogleAnalyticsService), window);
+      // A page back on the screen after an hour loads again (stale-page.ts), unless a dialog is open or someone types.
+      reloadWhenBackAfterLong(window, () => dialog.openDialogs.length > 0 || isTyping(document));
     }),
     GroupJoinedGuard,
     KhitmaGroupService,
