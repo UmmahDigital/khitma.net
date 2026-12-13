@@ -1,0 +1,40 @@
+// The product's top metrics, read by Masbak (masbak metrics). Read-only queries, 7-day windows:
+// `value` is the last 7 days and `previous` the 7 days before. Edit freely.
+// Khitma.net: from the read-only Firestore weekly report (tools/metrics/weekly-report.mjs, about 25,000 reads per run).
+{
+  "metrics": [
+    {
+      "id": "new-khitmas",
+      "label": "New khitmas",
+      "source": "command",
+      "command": [
+        "node",
+        "tools/metrics/weekly-report.mjs",
+        "--json"
+      ],
+      "path": "created_last_7_days"
+    },
+    {
+      "id": "active-khitmas",
+      "label": "Active khitmas",
+      "source": "command",
+      "command": [
+        "node",
+        "tools/metrics/weekly-report.mjs",
+        "--json"
+      ],
+      "path": "active_last_7_days"
+    },
+    {
+      "id": "khitmas-completed",
+      "label": "Khitmas completed",
+      "source": "command",
+      "command": [
+        "node",
+        "tools/metrics/weekly-report.mjs",
+        "--json"
+      ],
+      "path": "rounds_completed_last_7_days"
+    }
+  ]
+}
