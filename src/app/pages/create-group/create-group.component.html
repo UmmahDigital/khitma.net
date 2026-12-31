@@ -186,14 +186,9 @@
     }
 
 
-    <button type="submit" class="block large action-btn" mat-raised-button
+    <button type="submit" class="block large action-btn" mat-raised-button [class.busy]="creating" [attr.aria-busy]="creating"
       color="{{createGroupForm.form.valid ? 'accent' : ''}}" [disabled]="!createGroupForm.form.valid">
-
-
-      {{isRecurring ? common.translation.gCreate?.createA :common.translation.gCreate?.createB }}
-
-
-
+      {{ creating ? common.translation.gCreate?.creating : isRecurring ? common.translation.gCreate?.createA : common.translation.gCreate?.createB }}
     </button>
 
   </form>

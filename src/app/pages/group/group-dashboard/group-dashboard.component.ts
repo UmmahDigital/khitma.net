@@ -114,6 +114,7 @@ export class GroupDashboardComponent implements OnInit, OnDestroy {
         this.username = this.localDB.getUsername(this.group.id);
         this.isAdmin = this.group.isAdmin(this.username);
         this.isInitiated = true;
+        this.referral.creditJoin(this.group.id);
       }
 
       this.$gaService.setGroupContext({

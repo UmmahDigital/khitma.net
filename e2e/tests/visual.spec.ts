@@ -217,8 +217,11 @@ test.describe('screenshots of the current design', () => {
 
   test('invite page after creating a group', async ({ page }) => {
     await page.setViewportSize(PHONE);
-    // A fixed sharer's code: the invite link shows it (?r=visualref).
-    await openApp(page, '/group/visual-family/invite', { storage: { refCode: 'visualref' }, freezeTime: true });
+    // A fixed sharer's code: the invite link shows it (?r=visualref). Whoever creates a khitma has joined it.
+    await openApp(page, '/group/visual-family/invite', {
+      storage: { refCode: 'visualref', groups: joinedGroups({ 'visual-family': ADMIN }) },
+      freezeTime: true,
+    });
     await expect(page.getByLabel('رسالة الدعوة للانضمام (يمكنك تعديلها)')).toHaveValue(/visual-family/);
     await snap(page, 'group-invite');
   });
@@ -458,7 +461,7 @@ test.describe('screenshots of the current design', () => {
 
   test('popup: announcement', async ({ page }) => {
     await page.setViewportSize(PHONE);
-    await openApp(page, '/', { now: OUTSIDE_RAMADAN });
+    await openApp(page, '/', { storage: { groups: joinedGroups({ 'visual-family': 'سارة' }) }, now: OUTSIDE_RAMADAN });
     await expect(page.locator('.mat-badge-content')).toBeVisible();
     await page.getByRole('button', { name: 'الإشعارات' }).click();
     await expect(page.getByRole('link', { name: 'مجموعة الفيسبوك' })).toBeVisible();

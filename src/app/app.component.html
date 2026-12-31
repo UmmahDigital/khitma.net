@@ -33,7 +33,7 @@
     </mat-icon> -->
 
     <!-- The globe and the bell: buttons the size of their icon (app.component.scss). -->
-    <button type="button" class="toolbar-icon language-btn" [matMenuTriggerFor]="langMenu"
+    <button type="button" class="toolbar-icon language-btn" [class.no-bell]="!hasGroups" [matMenuTriggerFor]="langMenu"
       [attr.aria-label]="common.translation.menu?.language || 'اللغة'">
       <mat-icon>language</mat-icon>
     </button>
@@ -63,6 +63,8 @@
   </mat-select>
 </mat-form-field> -->
 
+<!-- For people who have joined a khitma: on the join page, its badge and link led newcomers away. -->
+@if (hasGroups) {
 <button type="button" class="toolbar-icon" (click)="showNotification()" gaEvent="show_notification_clicked"
   gaCategory="notifications" [attr.aria-label]="common.translation.menu?.notifications || 'الإشعارات'">
   <mat-icon
@@ -74,6 +76,7 @@
     >notifications
   </mat-icon>
 </button>
+}
 
 <a routerLink="about" class="toolbar-icon" [attr.aria-label]="common.translation.about?.title || 'شرح الاستخدام'">
   <mat-icon class="help-btn">help_outline</mat-icon>

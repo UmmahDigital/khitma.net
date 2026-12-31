@@ -60,6 +60,22 @@ test.describe('joining a group from an invite link', () => {
       .toMatchObject({ 'أبو أحمد': { isTaskDone: false }, 'سارة': { isTaskDone: false } });
   });
 
+  // iPhones often delete what a site stored about ten seconds into a first visit from a link; some have joined by then.
+  test('a juz picked right after joining is saved, even when the browser deletes the site’s data', async ({ page, context }) => {
+    const groupId = newGroupId('join-cleared');
+    await createSequentialGroup(groupId, { title: 'ختمة العائلة', author: 'أبو أحمد' });
+    await openApp(page, `/group/${groupId}`);
+    await page.getByLabel('اسمك').fill('سارة');
+    await page.getByRole('button', { name: 'الانضمام للختمة' }).click();
+    await expect(page.getByText('السلام عليكم يا سارة')).toBeVisible();
+
+    const devtools = await context.newCDPSession(page);
+    await devtools.send('Storage.clearDataForOrigin', { origin: new URL(page.url()).origin, storageTypes: 'all' });
+    await page.locator('app-juz-grid app-juz-toggle').nth(4).click();
+
+    await expect.poll(async () => (await getDoc(`groups/${groupId}`))!.ajza['4']).toMatchObject({ owner: 'سارة', status: 1 });
+  });
+
   test('an unknown group link explains and returns home', async ({ page }) => {
     await openApp(page, '/group/this-group-does-not-exist');
 

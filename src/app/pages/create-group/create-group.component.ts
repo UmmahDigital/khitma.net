@@ -68,6 +68,8 @@ export class CreateGroupComponent implements OnInit {
   template: 'ramadan-daily' | null = null;
   /** How the khitma repeats, when the link asks for it («ابدأ ختمة مثلها», start-like.ts); recurring khitmas only. */
   schedule: RoundSchedule | null = null;
+  /** From the first tap until the khitma is saved, which can be long after on a bad connection: one tap, one khitma. */
+  creating = false;
   /** The deadline the form suggested for a Ramadan khitma (the last day of Ramadan), until the creator picks another. */
   private suggestedDeadline: string | null = null;
 
@@ -227,6 +229,11 @@ export class CreateGroupComponent implements OnInit {
   }
 
   createGroup() {
+    if (this.creating) {
+      return;
+    }
+    this.creating = true;
+
     // if (!this.isRecurring) {
     //   this.groupType = KHITMA_GROUP_TYPE.SEQUENTIAL;
     // }
@@ -268,6 +275,12 @@ export class CreateGroupComponent implements OnInit {
         this.localDB.joinGroup(groupId, this.author);
 
         this.router.navigateByUrl('/group/' + groupId + '/invite');
+      })
+      .catch((error) => {
+        this.creating = false;
+        this.alert.show(this.common.translation.gCreate?.failed || 'تعذّر إنشاء الختمة. أعد المحاولة.', 6000);
+        // Reported as an unhandled error, as before (field-reports.ts).
+        throw error;
       });
   }
 }

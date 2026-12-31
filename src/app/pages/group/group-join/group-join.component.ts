@@ -80,17 +80,15 @@ export class GroupJoinComponent implements OnInit {
     let username = KhitmaGroup.refineOwnerName(this.username);
 
     this.localDB.joinGroup(this.group.id, username);
-    // Joining through a shared link counts for whoever shared it; the reload waits until that's saved.
-    const credited = this.referral.credit('joined', this.group.id);
+    // Joining through a shared link counts for whoever shared it, once the khitma's page has opened.
+    this.referral.noteJoin(this.group.id);
     if (
       this.group.type === KHITMA_GROUP_TYPE.SAME_TASK ||
       this.group.type === KHITMA_GROUP_TYPE.PAGES_DISTRIBUTION
     ) {
-      Promise.all([this.groupsApi.addGroupMember(this.group.id, username), credited]).then(() => {
-        window.location.reload();
-      });
+      this.groupsApi.addGroupMember(this.group.id, username).then(() => window.location.reload());
     } else {
-      credited.then(() => window.location.reload());
+      window.location.reload();
     }
 
     // this.router.navigate(['/group', this.group.id, 'dashboard']);

@@ -54,22 +54,40 @@ export class ReferralService {
     localStorage.setItem(REF_SHARED_KEY, '1');
   }
 
+  /** On the join page, which reloads right after: a count sent from there could be lost on the way. */
+  noteJoin(groupId: string): void {
+    const referrals = this.read();
+    if (referrals.landing?.groupId === groupId) {
+      this.write({ ...referrals, joining: groupId });
+    }
+  }
+
+  /** On the khitma's page: counts the join just made. */
+  creditJoin(groupId: string): void {
+    const { joining, ...referrals } = this.read();
+    if (joining !== groupId) {
+      return;
+    }
+    this.write(referrals);
+    this.credit('joined', groupId);
+  }
+
   /**
    * Counts a join, a juz read or a khitma started, for the code of the link that brought this person here:
    * - joined: once per group, and only when they opened that group's link (recently);
    * - read: each juz finished in a group they joined through a link;
    * - started: their first khitma of their own, if any link brought them here.
    */
-  credit(kind: ReferralCredit, groupId?: string): Promise<void> {
+  credit(kind: ReferralCredit, groupId?: string): void {
     const referrals = this.read();
     let code: string | undefined;
     if (kind === 'joined') {
       const landing = referrals.landing;
       if (!landing || !groupId || landing.groupId !== groupId || Date.now() - landing.at > LANDING_VALID_MS) {
-        return Promise.resolve();
+        return;
       }
       if (referrals.groups?.[groupId]) {
-        return Promise.resolve();
+        return;
       }
       code = landing.code;
       referrals.groups = { ...referrals.groups, [groupId]: code };
@@ -80,12 +98,11 @@ export class ReferralService {
       referrals.started = !!code || referrals.started;
     }
     if (!code) {
-      return Promise.resolve();
+      return;
     }
     this.write(referrals);
     this.analytics.send('referral_credit', { kind });
-    const saved = setDoc(doc(this.db, 'refs', code), { [kind]: increment(1), updatedAt: serverTimestamp() }, { merge: true });
-    return Promise.race([saved.catch(() => {}), new Promise<void>((resolve) => setTimeout(resolve, 2000))]);
+    setDoc(doc(this.db, 'refs', code), { [kind]: increment(1), updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
   }
 
   /** What this phone's invitations brought about, if it ever shared a link. */

@@ -30,7 +30,7 @@ Open a sample khitma and tap a name under «انضممت من قبل؟ اختر 
 
 - **Invitations:** open `/group/demo-family/invite` and press «نسخ الرسالة». Open the link from the copied message (it ends in `?r=…`) in a private window, join with a new name and finish a juz; back in the first window, the home page shows «أثر دعواتك».
 - **Another date:** while the demo runs, `npm run demo:browse -- 2027-02-20` opens it in a phone-sized browser whose clock reads that date, so the home page offers the Ramadan khitmas. `npm run demo:browse -- 2027-03-01 /group/demo-ramadan`, as «أبو أحمد», shows the "continue weekly after Eid?" question. The browser needs `npx playwright install chromium` once.
-- **The bell** shows the Ramadan announcement from `tools/ramadan/README.md`, to review in place.
+- **The bell** shows the Ramadan announcement from `tools/ramadan/README.md`, to review in place. It appears once you have joined a khitma.
 - Stop the demo before `npm run e2e`: the tests reuse its emulator and clear it.
 
 ### Against the real database
@@ -62,13 +62,15 @@ Speed, measured on a phone network (150 ms and 1.6 Mbit/s, the CPU four times sl
 
 ## Offline
 
-Groups are kept on the phone (Firestore's persistent cache in IndexedDB, `src/app/firestore.ts`): a group opened before shows at once from the phone's copy, even when Firestore can't be reached, and changes made offline (booking or finishing a juz) are sent when the connection returns, even after the page was closed. The app's own files come from the server each time it's opened (it has no service worker, see "Updates"), so a phone with no connection at all can't open it. A bar at the bottom of the screen says so while the phone is offline. Starting the next round reads the group from the server, in a transaction, so a page opened from the cache can't overwrite newer changes; offline, the admin is told it needs a connection.
+Groups are kept on the phone (Firestore's persistent cache in IndexedDB, `src/app/firestore.ts`): a group opened before shows at once from the phone's copy, even when Firestore can't be reached, and changes made offline (booking or finishing a juz) are sent when the connection returns, even after the page was closed. A phone keeps them from a minute after it joined its first khitma; before that, Firestore works in memory (`hasGroupsForAMinute`). On a first visit from a link, iPhones often delete what the site stored about ten seconds in (a quarter of first visits in late 2026), and Firestore can't write anything once its database is gone: creating a khitma failed without a word. The app's own files come from the server each time it's opened (it has no service worker, see "Updates"), so a phone with no connection at all can't open it. A bar at the bottom of the screen says so while the phone is offline. Starting the next round reads the group from the server, in a transaction, so a page opened from the cache can't overwrite newer changes; offline, the admin is told it needs a connection. It starts from the round the admin was looking at: if the khitma has left that round (the button pressed twice on a slow connection, another admin), nothing starts, and the page says which round is under way.
 
 A juz change carries the round it was made for (`lastJuzUpdate.round`), and the rules (`firestore.rules`) refuse one for a round that has ended: from a page that still showed yesterday's round, or sent when the connection came back, it would land on another reader's juz in the new round, and her name would appear twice. The member is told («بدأت ختمة جديدة، فلم يُسجَّل التغيير على الجزء 24…») and the app reports `juz_change_refused`. The done confirmation also checks, after «نعم», that the round is still the one it was opened in.
 
 Versions of the app from before 7 November 2026 don't send their round, and some phones kept one open for weeks (the update was offered, not forced; see "Updates"). From them, the rules refuse a change that puts a name on a juz that has another reader's name; booking a free juz, finishing or freeing one, and round starts go through. In November, about 4% of active groups still received changes from such versions, and one put a member's name over another reader's finished juz in a daily khitma.
 
 ## Firestore rules
+
+They open only the collections the app uses, each for what it does there: groups, `global` (the worldwide khitmas' counters), `refs` (what came of shared links) and `notifications`, which is read-only: announcements are written in the Firebase console.
 
 CI deploys Hosting only. After changing `firestore.rules`, deploy them by hand: `npx firebase deploy --only firestore:rules --project quran-khitma`. The end-to-end tests run the app against them in the emulator (`e2e/tests/round-guard.spec.ts` checks them directly too). Rules have no loops (the check of an older app's change finds its juz by its key, one of 30), and a request may evaluate at most 1,000 expressions: one that goes over is refused. Before deploying a change to them, evaluate it in Google's own engine with `projects:test` of the Firebase Rules API, which runs a ruleset on sample documents without deploying it.
 
@@ -135,7 +137,7 @@ The simulated old browser cannot catch JavaScript syntax that old engines fail t
 
 ## Tools
 
-- `node tools/metrics/weekly-report.mjs`: the weekly numbers, read-only from Firestore: groups created, first-khitma completion, groups with no juz booked, repeat rate, active recurring groups; where new juz groups stop on the way to their first khitma (a juz booked, a second name, half read, 27 of 30, completed, stalled near the end); and one-time against recurring khitmas, by how they were created. It needs a `gcloud` login that can read the project, and prints counts only, never names or titles.
+- `node tools/metrics/weekly-report.mjs`: the weekly numbers, read-only from Firestore: groups created, first-khitma completion, groups with no juz booked, repeat rate, active recurring groups; where new juz groups stop on the way to their first khitma (a juz booked, a second name, half read, 27 of 30, completed, stalled near the end); and one-time against recurring khitmas, by how they were created. The same khitma created again by the same person within ten minutes is an accidental copy and counts once. It needs a `gcloud` login that can read the project, and prints counts only, never names or titles.
 - `node tools/icons/update-icon-font.mjs`: rebuilds the small icon font after an icon is added to a template (`e2e/tests/icons.spec.ts` checks it).
 - `node tools/og-images/render.mjs`: renders the link-preview images in `src/assets/og/` from the HTML templates in `tools/og-images/`.
 - `tools/ramadan/README.md`: the Ramadan announcement (an in-app notification to add in Firestore, and a WhatsApp message), to publish by hand in mid-Sha'ban.

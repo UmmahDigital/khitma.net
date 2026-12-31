@@ -4,6 +4,7 @@ import { MatIconRegistry } from '@angular/material/icon';
 import { Router, Event, NavigationStart, NavigationEnd, NavigationError } from '@angular/router';
 import { GoogleAnalyticsService } from './analytics';
 import { CelebrationService } from './celebration.service';
+import { LocalDatabaseService } from './local-database.service';
 import { NotificationsService } from './notifications.service';
 import { PwaService } from './pwa.service';
 import { CommonService } from './service/common.service';
@@ -44,7 +45,8 @@ export class AppComponent {
   constructor(public pwa: PwaService, private dialog: MatDialog, private router: Router,
     private notificationsService: NotificationsService,
     private celebrationService: CelebrationService, public common: CommonService,
-    iconRegistry: MatIconRegistry, private seo: SeoService, private analytics: GoogleAnalyticsService) {
+    iconRegistry: MatIconRegistry, private seo: SeoService, private analytics: GoogleAnalyticsService,
+    private localDB: LocalDatabaseService) {
 
     // Outlined icons from a small self-hosted font (styles.scss), in the lighter line style.
     iconRegistry.setDefaultFontSetClass('material-symbols-outlined', 'mat-ligature-font');
@@ -103,6 +105,11 @@ export class AppComponent {
     if (this.pwa.promptEvent) {
       this.pwa.promptEvent.prompt();
     }
+  }
+
+  /** Whether this phone has joined a khitma (one it archived since included). */
+  get hasGroups(): boolean {
+    return this.localDB.getMyGroups().length > 0 || this.localDB.hasArchive();
   }
 
   openMenu() {

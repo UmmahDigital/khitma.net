@@ -104,6 +104,11 @@ button.toolbar-icon {
   margin-left: 8px;
 }
 
+// Without the bell, help comes next, with 8px of its own.
+.rtl .language-btn.no-bell {
+  margin-left: 0;
+}
+
 .action-btn {
   background: $action-color !important;
   color: white !important;
@@ -131,6 +136,12 @@ a.large {
   @include dark {
     background-color: rgba(255, 255, 255, 0.12) !important;
   }
+}
+
+// Tapped, and waiting for the server: still the same button, saying what it's doing.
+.action-btn.busy {
+  opacity: 0.75;
+  pointer-events: none;
 }
 
 .pwa-btn {

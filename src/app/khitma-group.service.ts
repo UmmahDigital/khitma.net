@@ -274,12 +274,16 @@ export class KhitmaGroupService {
    * Starts the next round, or goes one back (KHITMA_CYCLE_TYPE.REWIND), from the group as the server has it: a page
    * opened from the phone's cache, or offline, must not overwrite what others changed meanwhile. Needs a connection;
    * resolves to the new round's number. In a khitma that repeats, the round started by hand stands in for the next
-   * automatic one, so the khitma doesn't move on twice.
+   * automatic one, so the khitma doesn't move on twice. `from` is the round the admin was looking at: if the khitma
+   * has left it already (another admin, or another phone, was first), nothing changes.
    */
-  startNewSequentialKhitmaCycle(groupId: string, newCycleType: number): Promise<number> {
+  startNewSequentialKhitmaCycle(groupId: string, newCycleType: number, from: number): Promise<number> {
     const ref = this.groupDoc(groupId);
     return runTransaction(this.db, async (transaction) => {
       const data: any = (await transaction.get(ref)).data();
+      if ((data.cycle || 0) !== from) {
+        return data.cycle || 0;
+      }
       const ajza: Juz[] = Array.isArray(data.ajza) ? data.ajza : KhitmaGroup_Sequential.convertAjzaToArray(data.ajza);
       const rewind = newCycleType === KHITMA_CYCLE_TYPE.REWIND;
       const cycle = rewind ? Math.max(0, (data.cycle || 0) - 1) : (data.cycle || 0) + 1;
