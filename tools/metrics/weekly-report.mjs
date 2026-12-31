@@ -15,7 +15,7 @@ const asJson = process.argv.includes('--json');
 
 const token = process.env.FIRESTORE_TOKEN || execFileSync('gcloud', ['auth', 'print-access-token'], { encoding: 'utf8' }).trim();
 const base = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/groups`;
-const fields = ['type', 'cycle', 'ajza', 'members', 'completedRounds', 'purpose', 'schedule'];
+const fields = ['title', 'author', 'type', 'cycle', 'ajza', 'members', 'completedRounds', 'purpose', 'schedule'];
 
 async function* groups() {
   let pageToken = '';
@@ -58,6 +58,8 @@ function summarize(doc) {
   // (memorial, healing…); groups from before purposes existed have none.
   const purpose = f.purpose?.stringValue || '';
   return {
+    // Whose khitma this is, to find accidental copies; never printed.
+    sameAs: `${f.author?.stringValue ?? ''}|${f.title?.stringValue ?? ''}`,
     type,
     cycle,
     created: Date.parse(doc.createTime),
@@ -79,9 +81,31 @@ const median = (values) => {
   return sorted[Math.floor(sorted.length / 2)];
 };
 
+// The same khitma created again by the same person within ten minutes is an accident: until January 2027 the button
+// could be pressed again while a bad connection saved the first one, and each press made a khitma. Counted once, as the
+// one that was used: on 28 November 2026 one phone made 105 in half a minute, and "completion" seemed to fall by a third.
+const COPY_WITHIN = 10 * 60 * 1000;
+function withoutCopies(groups) {
+  const kept = [];
+  const latest = new Map();
+  const use = (g) => (g.completed ? 1000 : 0) + g.names * 10 + g.done;
+  for (const g of [...groups].sort((a, b) => a.created - b.created)) {
+    const same = latest.get(g.sameAs);
+    if (same && g.created - same.at < COPY_WITHIN) {
+      same.at = g.created;
+      if (use(g) > use(kept[same.index])) kept[same.index] = g;
+    } else {
+      latest.set(g.sameAs, { at: g.created, index: kept.length });
+      kept.push(g);
+    }
+  }
+  return kept;
+}
+
 const now = Date.now();
-const all = [];
-for await (const doc of groups()) all.push(summarize(doc));
+const stored = [];
+for await (const doc of groups()) stored.push(summarize(doc));
+const all = withoutCopies(stored);
 const juz = all.filter((g) => g.type === 'SEQUENTIAL');
 const createdBetween = (list, fromDaysAgo, toDaysAgo) =>
   list.filter((g) => g.created <= now - fromDaysAgo * DAY && g.created > now - toDaysAgo * DAY);
@@ -136,6 +160,7 @@ const report = {
   date: new Date(now).toISOString().slice(0, 10),
   groups_total: all.length,
   created_last_7_days: thisWeek.length,
+  accidental_copies_last_7_days: createdBetween(stored, 0, 7).length - thisWeek.length,
   created_last_7_days_by_type: Object.fromEntries(types.map((t) => [t, thisWeek.filter((g) => g.type === t).length])),
   active_last_7_days: all.filter((g) => g.updated > now - 7 * DAY).length,
   rounds_completed_last_7_days: recordsRounds ? roundsThisWeek : null,
@@ -165,6 +190,7 @@ if (asJson) {
 | Metric | Value |
 |---|---|
 | Groups created in the last 7 days | ${report.created_last_7_days} (juz ${byType.SEQUENTIAL}, same task ${byType.SAME_TASK}, pages ${byType.PAGES_DISTRIBUTION}) |
+| ... and accidental copies of them, left out of every number here | ${report.accidental_copies_last_7_days} |
 | Groups with any activity in the last 7 days | ${report.active_last_7_days} |
 | Khitma rounds completed in the last 7 days | ${report.rounds_completed_last_7_days ?? 'not recorded yet (needs the timestamps release)'} |
 | Juz groups created 30-37 days ago | ${c30.groups} |

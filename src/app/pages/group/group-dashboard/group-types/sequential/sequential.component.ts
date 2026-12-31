@@ -33,6 +33,8 @@ import { CommonService } from '../../../../../service/common.service';
 
 /** How long after a round starts the page says when, and admins can undo it. */
 const RECENT_START_MS = 12 * 3_600_000;
+/** «جارٍ بدء الختمة…» stays until the server answers; on a bad connection Firestore gives up after about 75 seconds. */
+const STARTING_SHOWN_MS = 90_000;
 
 @Component({
     selector: 'app-group-sequential',
@@ -698,8 +700,17 @@ export class Group_Sequential_Component implements OnInit, OnChanges {
 
   }
 
+  /** While a round is being started: nothing moved until the server answered, so admins pressed again and skipped one. */
+  private startingRound = false;
+
   startNewKhitmah() {
 
+    if (this.startingRound) {
+      return;
+    }
+
+    // The round on the screen: the dialog stays open while another admin may start the next one.
+    const round = this.round;
     const startedAt = this.group.roundStartedAt?.toMillis?.();
     const data: StartNewKhitmaData = {
       title: this.group.title,
@@ -731,7 +742,15 @@ export class Group_Sequential_Component implements OnInit, OnChanges {
         failed();
         return;
       }
-      this.groupsApi.startNewSequentialKhitmaCycle(this.group.id, selectedCycleType).then((cycle) => (this.group.cycle = cycle), failed);
+      const t = this.common.translation.sequential ?? {};
+      this.startingRound = true;
+      this.alert.show(t.starting || 'جارٍ بدء الختمة…', STARTING_SHOWN_MS);
+      this.groupsApi.startNewSequentialKhitmaCycle(this.group.id, selectedCycleType, round)
+        .then((cycle) => {
+          this.group.cycle = cycle;
+          this.alert.show(fill(t.started || 'بدأت الختمة {n}', { n: cycle + 1 }), 5000);
+        }, failed)
+        .finally(() => (this.startingRound = false));
 
     });
 

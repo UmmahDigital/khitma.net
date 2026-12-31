@@ -46,7 +46,7 @@ test.describe('share the reward', () => {
     // The reference is taken out of the address, so it isn't passed on.
     await expect(page).toHaveURL(new RegExp(`/group/${groupId}/join$`));
     await joinAs(page, groupId, 'سارة');
-    expect(await getDoc(`refs/${sharer}`)).toMatchObject({ joined: 1 });
+    await expect.poll(async () => (await getDoc(`refs/${sharer}`))?.joined).toBe(1);
 
     await readJuz(page, 3);
     await expect.poll(async () => (await getDoc(`refs/${sharer}`))?.read).toBe(1);
@@ -71,6 +71,8 @@ test.describe('share the reward', () => {
 
     await openApp(page, `/group/${groupId}?r=${sharer}`, { storage: { refCode: sharer } });
     await joinAs(page, groupId, 'سارة');
+    await readJuz(page, 1);
+    await expect.poll(async () => (await getDoc(`groups/${groupId}`))!.ajza['0'].status).toBe(DONE);
     expect(await getDoc(`refs/${sharer}`)).toBeNull();
 
     const member = await (await browser.newContext()).newPage();

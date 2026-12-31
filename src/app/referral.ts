@@ -48,6 +48,8 @@ export interface Referrals {
   landing?: { code: string; groupId: string | null; at: number };
   /** Groups joined through a link, with the code that brought them: reading there is credited to it. */
   groups?: Record<string, string>;
+  /** The group just joined, until its page opens and the join is credited. */
+  joining?: string;
   /** Whether a khitma started here was already credited. */
   started?: boolean;
 }

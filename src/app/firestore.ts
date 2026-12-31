@@ -5,6 +5,7 @@ import {
   DocumentReference,
   Firestore,
   initializeFirestore,
+  memoryLocalCache,
   onSnapshot,
   persistentLocalCache,
   persistentMultipleTabManager,
@@ -12,6 +13,7 @@ import {
 } from 'firebase/firestore';
 import { Observable } from 'rxjs';
 import { environment } from '../environments/environment';
+import { hasGroupsForAMinute } from './local-database.service';
 
 export const FIRESTORE = new InjectionToken<Firestore>('Firestore', {
   providedIn: 'root',
@@ -19,8 +21,11 @@ export const FIRESTORE = new InjectionToken<Firestore>('Firestore', {
     // Groups are kept on the phone (IndexedDB, shared by its tabs): they open at once on the next visit, and what
     // people change without a connection is sent when it returns, even after the page was closed. Where the phone
     // can't keep them (no IndexedDB, or a broken one), Firestore falls back to memory, as before.
+    // Only once the phone has been in a khitma for a minute: on a first visit from a link, iPhones often delete what
+    // the site stored about ten seconds in. Firestore can't write anything once its database is gone, so creating a
+    // khitma failed, and so did picking a juz right after joining.
     const firestore = initializeFirestore(initializeApp(environment.firebaseConfig), {
-      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+      localCache: hasGroupsForAMinute() ? persistentLocalCache({ tabManager: persistentMultipleTabManager() }) : memoryLocalCache(),
     });
     if (environment.useEmulators) {
       connectFirestoreEmulator(firestore, 'localhost', 8080);

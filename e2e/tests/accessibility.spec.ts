@@ -72,7 +72,7 @@ test.describe('the toolbar', () => {
   });
 
   test('the globe and the bell are buttons that also answer taps around their icon', async ({ page }) => {
-    await openApp(page, '/');
+    await openApp(page, '/', { storage: { groups: joinedGroups({ 'a11y-toolbar': 'سارة' }) } });
     await expect(page.locator('.mat-badge-content')).toBeVisible();
     const toolbar = (await page.locator('mat-toolbar').boundingBox())!;
     const globe = page.getByRole('button', { name: 'اللغة' });

@@ -6,7 +6,8 @@ publishing by hand around **16 Sha'ban 1448 (about 24 January 2027)**. Both need
 
 ## 1. In-app notification
 
-The newest active document in the `notifications` collection puts a badge on the bell in the app's top bar; tapping
+The newest active document in the `notifications` collection puts a badge on the bell in the app's top bar (people see
+the bell once they have joined a khitma, so it doesn't lead newcomers away from the join page); tapping
 the bell opens it (and keeps opening the latest one after the badge is gone). It never opens by itself, so it doesn't
 stand between someone who followed a link and the khitma they came for. Add a document in the Firebase console, in
 `notifications`:

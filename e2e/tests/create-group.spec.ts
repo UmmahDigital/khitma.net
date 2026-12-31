@@ -1,6 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 import { openApp, readLocalStorage, sharedPayloads } from '../support/app';
-import { getDoc } from '../support/firestore';
+import { getDoc, listDocs } from '../support/firestore';
 
 async function fillGroupDetails(page: Page, title: string, author: string) {
   await page.getByLabel('عنوان الختمة').fill(title);
@@ -84,5 +84,39 @@ test.describe('creating a group', () => {
     await expect(submit).toBeDisabled();
     await page.getByLabel('اسمك (مسؤول المجموعة)').fill('خالد');
     await expect(submit).toBeEnabled();
+  });
+
+  // On a bad connection the button seemed to do nothing, so people pressed it again, and each press made a khitma.
+  test('pressed again while the connection hangs, it still makes one khitma', async ({ page, context }) => {
+    const title = `ختمة ${Date.now()}`;
+    await openApp(page, '/new?type=onetime');
+    await fillGroupDetails(page, title, 'خالد');
+    const submit = page.locator('button[type=submit]');
+
+    await context.setOffline(true);
+    await submit.click();
+    await expect(submit).toHaveText('جارٍ إنشاء الختمة…');
+    for (let i = 0; i < 5; i++) {
+      await submit.dispatchEvent('click');
+    }
+    await page.getByLabel('عنوان الختمة').press('Enter');
+
+    await context.setOffline(false);
+    await expect(page).toHaveURL(/\/group\/[^/]+\/invite$/, { timeout: 20_000 });
+    expect((await listDocs('groups')).filter((group) => group.title === title)).toHaveLength(1);
+  });
+
+  // iPhones often delete what a site stored about ten seconds into a first visit from a link.
+  test('works when the browser deletes the site’s data during a first visit', async ({ page, context }) => {
+    await openApp(page, '/new?type=onetime');
+    await expect(page.getByLabel('عنوان الختمة')).toBeVisible();
+    const devtools = await context.newCDPSession(page);
+    await devtools.send('Storage.clearDataForOrigin', { origin: new URL(page.url()).origin, storageTypes: 'all' });
+
+    await fillGroupDetails(page, 'ختمة عن روح جدّي', 'خالد');
+    await page.getByRole('button', { name: 'إنشاء الختمة الجماعيّة' }).click();
+
+    await expect(page).toHaveURL(/\/group\/[^/]+\/invite$/);
+    expect(await getDoc(`groups/${groupIdFromInviteUrl(page)}`)).toMatchObject({ title: 'ختمة عن روح جدّي' });
   });
 });

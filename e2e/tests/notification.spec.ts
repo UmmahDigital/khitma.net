@@ -1,7 +1,18 @@
 import { expect, Page, test } from '@playwright/test';
-import { openApp, OUTSIDE_RAMADAN, readLocalStorage } from '../support/app';
+import { joinedGroups, openApp, OUTSIDE_RAMADAN, readLocalStorage } from '../support/app';
+import { createSequentialGroup, newGroupId } from '../support/fixtures';
 
-// The announcement behind the bell (the latest document in `notifications`, seeded in support/fixtures.ts).
+// The announcement behind the bell (the latest document in `notifications`, seeded in support/fixtures.ts), for people
+// who have joined a khitma.
+
+let groupId: string;
+/** What the phone of someone who has joined a khitma holds. */
+const member = () => ({ groups: joinedGroups({ [groupId]: 'سارة' }) });
+
+test.beforeAll(async () => {
+  groupId = newGroupId('bell');
+  await createSequentialGroup(groupId);
+});
 
 /** The bell is «الإشعارات», or "Notifications" in English. */
 async function openAnnouncement(page: Page, bell = 'الإشعارات') {
@@ -17,9 +28,21 @@ async function openAnnouncement(page: Page, bell = 'الإشعارات') {
 }
 
 test.describe('the announcement', () => {
+  test('waits until people have joined a khitma: the bell led newcomers away from the join page', async ({ page }) => {
+    await openApp(page, `/group/${groupId}`);
+    await expect(page.getByRole('button', { name: 'الانضمام للختمة' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'اللغة' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'الإشعارات' })).toHaveCount(0);
+
+    await page.getByLabel('اسمك').fill('سارة');
+    await page.getByRole('button', { name: 'الانضمام للختمة' }).click();
+    await expect(page.getByText('السلام عليكم يا سارة')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'الإشعارات' })).toBeVisible();
+  });
+
   test('stacks its actions with room between them, at a readable width on a wide screen', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await openApp(page, '/', { now: OUTSIDE_RAMADAN });
+    await openApp(page, '/', { storage: member(), now: OUTSIDE_RAMADAN });
     const dialog = await openAnnouncement(page);
 
     expect((await dialog.boundingBox())!.width).toBeLessThanOrEqual(440);
@@ -35,7 +58,7 @@ test.describe('the announcement', () => {
   });
 
   test('a link within the app opens without reloading it, and the announcement counts as read', async ({ page }) => {
-    await openApp(page, '/', { now: OUTSIDE_RAMADAN });
+    await openApp(page, '/', { storage: member(), now: OUTSIDE_RAMADAN });
     const dialog = await openAnnouncement(page);
     await page.evaluate(() => ((window as any).__samePage = true));
 
@@ -49,7 +72,7 @@ test.describe('the announcement', () => {
   });
 
   test('in English the dialog reads left to right, and an Arabic announcement keeps its own direction', async ({ page }) => {
-    await openApp(page, '/', { storage: { lng: 'en' }, now: OUTSIDE_RAMADAN });
+    await openApp(page, '/', { storage: { ...member(), lng: 'en' }, now: OUTSIDE_RAMADAN });
     const dialog = await openAnnouncement(page, 'Notifications');
 
     const close = (await dialog.getByRole('button', { name: 'Close' }).boundingBox())!;

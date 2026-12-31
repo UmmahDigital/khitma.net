@@ -253,6 +253,45 @@ test.describe('sequential group: admin', () => {
     });
   });
 
+  // Nothing moved until the server answered, so admins pressed again, and everyone skipped a juz.
+  test('new khitmah: pressed again while it’s starting, it starts one round, and says so', async ({ page }) => {
+    const groupId = newGroupId('seq-next-once');
+    await createSequentialGroup(groupId, { author: ADMIN, cycle: 4, assigned: { 1: { owner: 'سارة', status: DONE } } });
+    await openDashboard(page, groupId, ADMIN);
+    await page.route(/localhost:8080.*(batchGet|commit)/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+
+    await startNewKhitmah(page);
+    await expect(page.getByText('جارٍ بدء الختمة…')).toBeVisible();
+    await openAdminTools(page);
+    await page.getByRole('button', { name: 'بدء الختمة التالية' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await expect(page.getByText('بدأت الختمة 6')).toBeVisible({ timeout: 15_000 });
+    expect(await storedOwners(groupId)).toEqual({ cycle: 5, ajza: expectedAjza({ 2: ['سارة', BOOKED] }) });
+  });
+
+  test('new khitmah: a dialog left open while another admin starts the round doesn’t start one more', async ({ page, browser }) => {
+    const groupId = newGroupId('seq-next-two-admins');
+    await createSequentialGroup(groupId, { author: ADMIN, admins: 'ليندا', cycle: 4, assigned: { 1: { owner: 'سارة', status: DONE } } });
+    await openDashboard(page, groupId, ADMIN);
+    await openAdminTools(page);
+    await page.getByRole('button', { name: 'بدء الختمة التالية' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+
+    const other = await (await browser.newContext()).newPage();
+    await openDashboard(other, groupId, 'ليندا');
+    await startNewKhitmah(other);
+    await expect(other.getByText('بدأت الختمة 6')).toBeVisible();
+    await other.context().close();
+
+    await page.getByRole('button', { name: 'بدء', exact: true }).click();
+    await expect(page.getByText('بدأت الختمة 6')).toBeVisible();
+    expect(await storedOwners(groupId)).toEqual({ cycle: 5, ajza: expectedAjza({ 2: ['سارة', BOOKED] }) });
+  });
+
   test('new khitmah: a date picked as the last khitma’s deadline is not carried over; a typed one is', async ({ page }) => {
     const picked = newGroupId('seq-next-picked');
     const typed = newGroupId('seq-next-typed');

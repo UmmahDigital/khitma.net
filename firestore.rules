@@ -2,15 +2,26 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Groups have their own rule for updates, below: rules add up, so this one must not cover them.
-    match /{collection}/{document=**} {
-      allow get;
-      allow create, update: if collection != 'groups';
-    }
+    // Only the collections the app uses, each with what it does there. Anything else is closed.
 
     match /groups/{groupId} {
-      allow create;
+      allow get, create;
       allow update: if !juzChangeForAnEndedRound() && !olderAppWritesOverAName();
+    }
+
+    // The worldwide khitmas' counters.
+    match /global/{khitmaId} {
+      allow get, update;
+    }
+
+    // What came of shared links, by anonymous code (src/app/referral.ts).
+    match /refs/{code} {
+      allow get, create, update;
+    }
+
+    // The announcement behind the bell, written in the Firebase console only: everyone who opens the app sees it.
+    match /notifications/{notificationId} {
+      allow read;
     }
 
     // A juz changed on a page that still showed an earlier round (the phone's copy on a slow connection, an offline
@@ -65,14 +76,5 @@ service cloud.firestore {
     function hasReader(juz) {
       return juz is map && juz.get('status', 0) != 0 && juz.get('owner', '') is string && juz.get('owner', '') != '';
     }
-
-    match /notifications/{document=**} {
-      allow read;
-    }
-
-    match /users/{document=**} {
-      allow read,write;
-    }
-
   }
 }

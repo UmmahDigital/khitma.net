@@ -123,13 +123,29 @@ test.describe('a juz changed for a round that has ended', () => {
 
     // The app as it was before it sent its round.
     expect(await clientUpdate(groupId, { ajza: { mapValue: { fields: { '0': juzValue(0, 'قارئة 1', DONE) } } } }, ['ajza.`0`'])).toBe(200);
-    // Other collections are as open as before.
-    const refs = await fetch(`${DOCUMENTS}/refs/${newGroupId('guard-ref')}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fields: { joined: { integerValue: '1' } } }),
-    });
-    expect(refs.status).toBe(200);
+  });
+
+  test('the rules: the app’s other collections take only what it does there, and everything else is closed', async () => {
+    const id = newGroupId('rules');
+    const send = async (method: string, path: string, body?: unknown) =>
+      (await fetch(`${DOCUMENTS}/${path}`, { method, headers: { 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) })).status;
+    const one = { fields: { joined: { integerValue: '1' } } };
+
+    expect(await send('PATCH', `refs/${id}`, one)).toBe(200);
+    expect(await send('PATCH', 'global/aqsa?updateMask.fieldPaths=visits', { fields: { visits: { integerValue: '1' } } })).toBe(200);
+    expect(await send('GET', 'notifications')).toBe(200);
+    expect(await send('GET', 'global/aqsa')).toBe(200);
+
+    // Anyone could post an announcement to everyone who opens the app, and read the emails in an unused collection.
+    expect(await send('POST', 'notifications', { fields: { id: { stringValue: '9' }, isActive: { booleanValue: true } } })).toBe(403);
+    expect(await send('PATCH', 'notifications/2?updateMask.fieldPaths=text', { fields: { text: { stringValue: 'x' } } })).toBe(403);
+    expect(await send('PATCH', `global/${id}`, one)).toBe(403);
+    expect(await send('GET', 'users')).toBe(403);
+    expect(await send('PATCH', `users/${id}`, one)).toBe(403);
+    expect(await send('GET', 'refs')).toBe(403);
+    expect(await send('GET', 'groups')).toBe(403);
+    expect(await send('PATCH', `other/${id}`, one)).toBe(403);
+    expect(await send('DELETE', `refs/${id}`)).toBe(403);
   });
 });
 

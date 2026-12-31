@@ -1,6 +1,18 @@
 import { Injectable } from '@angular/core';
 import { Juz, KhitmaGroup, KhitmaGroup_Sequential, NUM_OF_AJZA } from './entities/entities';
 
+/** Whether this phone joined a khitma a minute ago or more, one it archived since included. */
+export function hasGroupsForAMinute(now = Date.now()): boolean {
+  return ['groups', 'archivedGroups'].some((key) => {
+    try {
+      const groups = Object.values<any>(JSON.parse(localStorage.getItem(key) || '{}'));
+      return groups.some((group) => now - (group?.joinTimestamp || 0) > 60_000);
+    } catch {
+      return false;
+    }
+  });
+}
+
 @Injectable({
   providedIn: 'root'
 })
