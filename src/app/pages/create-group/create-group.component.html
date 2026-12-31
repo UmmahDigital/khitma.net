@@ -89,8 +89,7 @@
       <textarea rows="4" matInput [(ngModel)]="description" name="description"></textarea>
     </mat-form-field>
 
-    <!-- One-time khitmas only: a recurring khitma goes round after round, with no single end date. -->
-    @if (!isRecurring) {
+    @if (asksDeadline) {
       <div class="deadline-choice">
         <h2 [translate]="'deadline.question'">متى تريدون إتمام الختمة؟</h2>
         <!-- Chips, like the purpose above: they wrap on narrow phones, where a row of four toggles was cut off. -->
@@ -116,8 +115,6 @@
         }
       </div>
     }
-
-
 
     @if (showTypes) {
       @if (isRecurring) {

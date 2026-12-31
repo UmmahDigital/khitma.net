@@ -62,7 +62,7 @@ test.describe('sequential group: members', () => {
 
     await expect.poll(() => storedJuz(groupId, 5)).toEqual({ owner: 'سارة', status: BOOKED });
     await expect(page.getByRole('button', { name: 'أتممت قراءة جزء 5' })).toBeVisible();
-    await expect(page.locator('a.quran-explorer-btn')).toHaveAttribute('href', '/quran/juz/5');
+    await expect(page.locator('a.quran-explorer-btn')).toHaveAttribute('href', `/quran/juz/5?group=${groupId}`);
   });
 
   test("a member cannot take someone else's juz", async ({ page }) => {
@@ -113,6 +113,10 @@ test.describe('sequential group: members', () => {
     await expect(page.locator('app-juz-list')).toHaveCount(0);
     await page.getByText('إظهار قائمة الأسماء').click();
     await expect(page.locator('app-juz-list app-juz').nth(1)).toContainText('خالد');
+    // The names start below their switch.
+    const list = (await page.locator('app-juz-list').boundingBox())!;
+    const names = (await page.locator('mat-slide-toggle').boundingBox())!;
+    expect(list.y).toBeGreaterThanOrEqual(names.y + names.height);
   });
 
   test('when every juz is taken, a member is offered one still being read, for the reward', async ({ page }) => {
@@ -474,7 +478,7 @@ test.describe('sequential group: admin', () => {
     await openDashboard(page, groupId, ADMIN);
     const juz7 = page.locator('app-juz-list app-juz').nth(6);
     await juz7.locator('input').fill('ليلى');
-    await juz7.getByText('save', { exact: true }).click();
+    await juz7.getByRole('button', { name: 'حفظ' }).click();
 
     await expect.poll(() => storedJuz(groupId, 7)).toEqual({ owner: 'ليلى', status: BOOKED });
   });

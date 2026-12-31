@@ -4,20 +4,8 @@
       <label>
         {{group.title}}
         @if (group.cycle > 0) {
-          <span class="khitma-cycle">
-            (
-            @if (group.type === KHITMA_GROUP_TYPE.SAME_TASK) {
-              <span [translate]="'khitma.task'">
-                مهمّة
-              </span>
-            }
-            @if (group.type != KHITMA_GROUP_TYPE.SAME_TASK) {
-              <span [translate]="'khitma.khitma'">
-                ختمة
-              </span>
-            }
-            {{group.cycle + 1}})
-          </span>
+          <!-- In one piece: a space after the bracket showed, and a long title broke it over two lines. -->
+          <span class="khitma-cycle">(@if (group.type === KHITMA_GROUP_TYPE.SAME_TASK) {<span [translate]="'khitma.task'">مهمّة</span>} @else {<span [translate]="'khitma.khitma'">ختمة</span>} {{group.cycle + 1}})</span>
         }
       </label>
       <mat-icon>

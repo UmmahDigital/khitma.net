@@ -80,9 +80,9 @@ html {
   font-weight: 700;
 }
 
-// Dialogs: actions spaced apart, and room at the bottom now that the corners are round.
+// Dialogs: actions spaced apart, and as much room below them as beside them.
 .mat-mdc-dialog-container .mat-mdc-dialog-actions {
-  padding-bottom: 8px;
+  padding-bottom: 22px;
 
   > .mat-mdc-button-base + .mat-mdc-button-base {
     margin-inline-start: 8px;
@@ -94,6 +94,17 @@ html {
     min-width: 88px;
     font-size: text(18px);
   }
+}
+
+// A dialog puts the focus on its first button, which looked pressed already («ليس بعد» in «هل أتممت…؟»). It shows for
+// people using a keyboard; browsers that can't tell (no :focus-visible) keep it for everyone.
+.mat-mdc-dialog-container .mat-mdc-button-base.cdk-program-focused:not(:focus-visible) .mat-mdc-button-persistent-ripple::before {
+  opacity: 0;
+}
+
+// «تراجع» in a message: a button, not more of its text.
+.mat-mdc-snack-bar-container .mat-mdc-snack-bar-action.mat-mdc-button-base {
+  font-weight: 700;
 }
 
 // Menus: roomier items, a soft shadow.

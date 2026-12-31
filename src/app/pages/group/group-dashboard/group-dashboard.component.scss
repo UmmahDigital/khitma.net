@@ -49,10 +49,6 @@
   color: rgba(255, 255, 255, 0.9);
 }
 
-.space {
-  height: 48px;
-}
-
 // The names-list toggle uses the app's green instead of the theme's pink.
 .mat-mdc-slide-toggle.mat-accent {
   --mat-slide-toggle-selected-handle-color: #{$primary-color};
@@ -115,6 +111,16 @@
   @media (min-width: 960px) {
     right: calc(33.5% + 102px);
   }
+}
+
+// The light and dark button makes room for it: it was underneath, so a tap on the moon opened this menu.
+.has-group-menu .theme-toggle.mat-mdc-icon-button {
+  margin-left: 32px;
+}
+
+.has-group-menu.ltr .theme-toggle.mat-mdc-icon-button {
+  margin-left: 0;
+  margin-right: 32px;
 }
 
 mat-panel-title {

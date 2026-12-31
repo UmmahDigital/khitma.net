@@ -1,9 +1,10 @@
 <header class="dashboard-header" [class.has-admin-tools]="isAdmin" style="position: relative">
-  @if (!isAdmin) {
+  @if (isInitiated && !isAdmin) {
     <button
       mat-icon-button
       [matMenuTriggerFor]="menu"
       class="group-options-menu-button"
+      [attr.aria-label]="common.translation.gDashboard?.options || 'خيارات المجموعة'"
       >
       <mat-icon>settings</mat-icon>
     </button>
@@ -30,7 +31,8 @@
 
     <app-khitma-info [group]="group" [isExpanded]="false"></app-khitma-info>
     @if (group) {
-      <app-ajza-progress class="header-progress" [counts]="progress" [showCount]="true"></app-ajza-progress>
+      <app-ajza-progress class="header-progress" [counts]="progress" [showCount]="true"
+        [label]="common.translation.gDashboard?.progress || 'تقدّم الختمة'"></app-ajza-progress>
     }
   </header>
 

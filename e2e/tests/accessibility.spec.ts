@@ -107,4 +107,36 @@ test.describe('the toolbar', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByRole('menuitem', { name: 'English' })).toBeVisible();
   });
+
+  test('in a khitma, the light and dark button is beside its settings: it was underneath, and a tap on it opened them', async ({ browser }) => {
+    const groupId = newGroupId('a11y-beside');
+    await createSequentialGroup(groupId, { author: ADMIN });
+    const languages = {
+      ar: { settings: 'خيارات المجموعة', dark: 'الوضع الداكن', leave: 'ترك المجموعة', progress: 'تقدّم الختمة' },
+      en: { settings: 'Group options', dark: 'Dark mode', leave: 'Leave the group', progress: 'Khitma progress' },
+    };
+    for (const [lng, names] of Object.entries(languages)) {
+      const page = await browser.newPage();
+      await openApp(page, `/group/${groupId}`, { storage: { groups: joinedGroups({ [groupId]: 'سارة' }), lng } });
+      const settings = page.getByRole('button', { name: names.settings });
+      const dark = page.getByRole('button', { name: names.dark });
+      const icon = async (button: typeof dark) => (await button.locator('mat-icon').boundingBox())!;
+      const [s, d] = [await icon(settings), await icon(dark)];
+      const gap = Math.max(s.x, d.x) - Math.min(s.x, d.x) - s.width;
+      expect(gap, lng).toBe(10);
+
+      await tapAt(page, d.x + d.width / 2, d.y + d.height / 2);
+      await expect(dark).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.getByRole('menuitem')).toHaveCount(0);
+      await tapAt(page, s.x + s.width / 2, s.y + s.height / 2);
+      await expect(page.getByRole('menuitem', { name: names.leave })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('progressbar', { name: names.progress })).toBeVisible();
+
+      // Back in its place elsewhere.
+      await page.goto('/about');
+      await expect(page.locator('body')).not.toHaveClass(/has-group-menu/);
+      await page.context().close();
+    }
+  });
 });

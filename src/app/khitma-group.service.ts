@@ -10,7 +10,7 @@ import {
   KhitmaGroup_Sequential,
 } from './entities/entities';
 
-import { forkJoin, from, Observable, Subject } from 'rxjs';
+import { forkJoin, from, Observable, Subject, Subscription } from 'rxjs';
 import { map } from 'rxjs/operators';
 import {
   addDoc,
@@ -36,6 +36,7 @@ import { LocalDatabaseService } from './local-database.service';
 export class KhitmaGroupService {
   private _currentGroup = new Subject();
   private _currentGroupObj: KhitmaGroup = null;
+  private _currentGroupWatch: Subscription | null = null;
 
   private _isV2Api = true;
 
@@ -59,7 +60,10 @@ export class KhitmaGroupService {
   }
 
   public setCurrentGroup(groupId: string) {
-    watchDoc(this.groupDoc(groupId), 'id')
+    // One khitma at a time: a change in the one left behind used to take over the page of the one open now, and
+    // «أتممت» there marked the wrong khitma's juz.
+    const leftBehind = this._currentGroupWatch;
+    this._currentGroupWatch = watchDoc(this.groupDoc(groupId), 'id')
       .subscribe((group: any) => {
         this._isV2Api = !Array.isArray(group.ajza);
 
@@ -70,6 +74,7 @@ export class KhitmaGroupService {
         this._currentGroupObj = group;
         this._currentGroup.next(this._currentGroupObj);
       });
+    leftBehind?.unsubscribe();
 
     return this.getGroupDetailsOnce(groupId);
   }

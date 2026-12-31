@@ -69,6 +69,14 @@ test.describe('screenshots of the current design', () => {
       targetDate: 'يوم الجمعة',
       assigned: FAMILY_AJZA,
     });
+    // A daily rotation, long running: everyone has a juz, and some have read theirs.
+    await createSequentialGroup('visual-rotation', {
+      title: 'ختمة قرآن يومية',
+      author: ADMIN,
+      cycle: 312,
+      targetDate: '17:30',
+      assigned: Object.fromEntries(Array.from({ length: 30 }, (_, i) => [i + 1, { owner: `قارئة ${i + 1}`, status: i % 3 === 1 ? DONE : BOOKED }])),
+    });
     // A khitma that repeats every Friday: only those offer the repeat tool for now.
     await createSequentialGroup('visual-repeating', {
       title: 'ختمة العائلة',
@@ -247,6 +255,37 @@ test.describe('screenshots of the current design', () => {
     await page.getByText('أدوات مسؤول المجموعة').click();
     await expect(page.getByRole('button', { name: 'بدء الختمة التالية' })).toBeVisible();
     await snap(page, 'sequential-admin');
+  });
+
+  test('sequential group: a khitma that has gone round many times, before and after finishing', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await openAsMember(page, 'visual-rotation', 'قارئة 9');
+    await snap(page, 'sequential-daily-member');
+    await page.locator('a.quran-explorer-btn').click();
+    await expect(page.locator('.quran-bar .quran-done')).toBeVisible();
+    await expect(page.locator('app-loading')).toHaveCount(0);
+    await snap(page, 'quran-from-khitma');
+  });
+
+  test('sequential group: back after finishing, and no juz under this name', async ({ browser }) => {
+    for (const [name, screenshot] of [['قارئة 2', 'sequential-daily-finished'], ['أم سلمى', 'sequential-daily-no-juz']]) {
+      const page = await browser.newPage();
+      await page.setViewportSize(PHONE);
+      await openAsMember(page, 'visual-rotation', name);
+      await snap(page, screenshot);
+      await page.context().close();
+    }
+  });
+
+  test('sequential group: admin changes a name in the list', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await openAsMember(page, 'visual-family', ADMIN);
+    const rows = page.locator('app-juz-list app-juz');
+    await rows.nth(2).locator('input').fill('ليلى محمود');
+    await rows.nth(3).locator('input').fill('أبو أحمد العلي');
+    await rows.nth(3).locator('input').blur();
+    await rows.nth(1).evaluate((row) => row.scrollIntoView({ block: 'start' }));
+    await snap(page, 'sequential-admin-names');
   });
 
   test('sequential group: admin sees how long ajza have been booked', async ({ page }) => {

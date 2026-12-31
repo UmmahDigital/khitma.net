@@ -2,13 +2,13 @@ import { Component, NgZone, OnInit, ChangeDetectionStrategy } from '@angular/cor
 import { Router } from '@angular/router';
 import { GoogleAnalyticsService } from '../../../analytics';
 import {
-  JUZ_STATUS,
   KhitmaGroup,
   KHITMA_GROUP_TYPE,
   KhitmaGroup_SameTask,
 } from '../../../entities/entities';
 import { KhitmaGroupService } from '../../../khitma-group.service';
 import { LocalDatabaseService } from '../../../local-database.service';
+import { namesIn } from '../../../names';
 import { ReferralService } from '../../../referral.service';
 
 @Component({
@@ -47,21 +47,7 @@ export class GroupJoinComponent implements OnInit {
    * which had to match exactly or their juz stayed booked forever.
    */
   get existingNames(): string[] {
-    const group: any = this.group;
-    if (!group) {
-      return [];
-    }
-    const names = new Set<string>();
-    if (group.type === KHITMA_GROUP_TYPE.SAME_TASK || group.type === KHITMA_GROUP_TYPE.PAGES_DISTRIBUTION) {
-      Object.keys(group.members || {}).forEach((name) => names.add(name.trim()));
-    } else {
-      for (const juz of group.ajza || []) {
-        if (juz?.owner && juz.status !== JUZ_STATUS.IDLE) {
-          names.add(juz.owner.trim());
-        }
-      }
-    }
-    return [...names].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ar'));
+    return namesIn(this.group);
   }
 
   /** Back in as an existing member: nothing is written, so their juz and done status stay as they are. */
@@ -72,7 +58,8 @@ export class GroupJoinComponent implements OnInit {
   }
 
   join() {
-    if (!this.group) {
+    // The keyboard can send the form before the button is ready.
+    if (!this.group || !this.username?.trim()) {
       return;
     }
     this.$gaService.send('group_joined', { group_id: this.group.id, group_type: this.group.type || 'SEQUENTIAL' });

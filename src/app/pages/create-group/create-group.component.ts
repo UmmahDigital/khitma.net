@@ -214,6 +214,15 @@ export class CreateGroupComponent implements OnInit {
     }
   }
 
+  /**
+   * One-time khitmas only: a recurring khitma goes round after round, with no single end date. The question is among
+   * the other options, because khitmas with a date finished no more often; for Ramadan, whose date is suggested, it
+   * shows by itself.
+   */
+  get asksDeadline(): boolean {
+    return !this.isRecurring && (this.showTypes || !!this.suggestedDeadline || this.deadlineChoice !== 'none');
+  }
+
   chooseGender(gender: HonoreeGender) {
     this.honoreeGender = gender;
     this.updateTitle();

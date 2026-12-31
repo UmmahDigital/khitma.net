@@ -7,14 +7,17 @@
 <mat-card appearance="outlined">
   <mat-card-content>
 
-    <mat-form-field appearance="fill" class="block">
-      <mat-label [translate]="'gJoin.name'">اسمك</mat-label>
-      <input matInput [(ngModel)]="username" name="title" required="true">
-    </mat-form-field>
+    <!-- A form, so the keyboard's own button joins too. -->
+    <form (ngSubmit)="join()">
+      <mat-form-field appearance="fill" class="block">
+        <mat-label [translate]="'gJoin.name'">اسمك</mat-label>
+        <input matInput [(ngModel)]="username" name="title" required="true" enterkeyhint="go">
+      </mat-form-field>
 
-    <!-- Joining needs the group (its type decides what's saved): until it has loaded, the button waits. -->
-    <button class="block large action-btn" mat-raised-button (click)="join()" [disabled]="!username || !group"
-      [translate]="'gJoin.join'">الانضمام للختمة</button>
+      <!-- Joining needs the group (its type decides what's saved): until it has loaded, the button waits. -->
+      <button type="submit" class="block large action-btn" mat-raised-button [disabled]="!username || !group"
+        [translate]="'gJoin.join'">الانضمام للختمة</button>
+    </form>
   </mat-card-content>
 </mat-card>
 

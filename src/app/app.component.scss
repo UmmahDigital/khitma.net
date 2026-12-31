@@ -189,6 +189,14 @@ mat-toolbar {
   top: 0;
   left: 0;
   right: 0;
+
+  // iPhones give the strip above the page the colour of what is fixed at its top (iOS 26 ignores theme-color, and the
+  // strip was black). Nothing moves: only the content below the toolbar scrolls. On wide screens it keeps to the app's
+  // column.
+  @media (max-width: 959.98px) {
+    position: fixed;
+  }
+
   height: $toolbar-height;
   // Material makes the toolbar 64px tall on screens wider than 600px. The content starts at
   // $toolbar-height, so a taller toolbar let scrolled content show over its bottom edge.
@@ -335,4 +343,8 @@ hr {
   text-align: center;
   font-size: text(16px);
   line-height: 1.4;
+
+  .has-bottom-bar & {
+    bottom: $bottom-bar-height;
+  }
 }

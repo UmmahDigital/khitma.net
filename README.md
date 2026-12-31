@@ -74,6 +74,16 @@ They open only the collections the app uses, each for what it does there: groups
 
 CI deploys Hosting only. After changing `firestore.rules`, deploy them by hand: `npx firebase deploy --only firestore:rules --project quran-khitma`. The end-to-end tests run the app against them in the emulator (`e2e/tests/round-guard.spec.ts` checks them directly too). Rules have no loops (the check of an older app's change finds its juz by its key, one of 30), and a request may evaluate at most 1,000 expressions: one that goes over is refused. Before deploying a change to them, evaluate it in Google's own engine with `projects:test` of the Firebase Rules API, which runs a ruleset on sample documents without deploying it.
 
+## The group page
+
+Two thirds of the visits to khitmas that have run for months are a reader pressing «أتممت» and leaving, in nine seconds. What those readers' hands know stays put: that button's place (`e2e/tests/after-finishing.spec.ts` checks it to the pixel), the grid, the organiser's tools and the status message. New things go beside them.
+
+- **From a khitma's 11th round** (`LONG_RUNNING_FROM_CYCLE` in `sequential.component.ts`), what helps people in a new khitma steps aside: «ذكّرني», and the invitation to start a khitma of their own and the status image after every juz. One line thanks them instead. The next free juz is still offered.
+- **After finishing**, whoever comes back sees that line («أتممت قراءة الجزء 9، تقبّل الله منك») when nothing is left for them to read.
+- **«تنازل عن الجزء»** acts at once; «تراجع» takes the juz back for eight seconds, unless someone else has taken it or a new round began.
+- **The Quran page**, opened from a member's juz (`/quran/juz/9?group=…`), keeps «أتممت» and the way back below the mushaf. The khitma's page does the finishing (`finishFromQuranPage`), with the same question, round check, thanks and events; the Quran page only asks and leads there. While a page has its own bar at the bottom it puts `has-bottom-bar` on the body, and the "no connection" bar sits above it.
+- **A memorial khitma** completes with a quiet heading above the supplication; the others keep their gift to open.
+
 ## Repeating khitmas
 
 A juz khitma can repeat by itself (`src/app/schedule.ts`): every day, every week on a chosen day, on the 1st of each month, or after each completion. No server is involved: the first member to open the group once its next round is due starts it, in a transaction, so it starts once.
@@ -85,7 +95,7 @@ A juz khitma can repeat by itself (`src/app/schedule.ts`): every day, every week
 
 ## Names
 
-A member's juz is the one under her exact name, as always. Members type their name when they join and admins type names in the names list, so one person's name is sometimes written two ways (ة or ه, أ or ا, a mark copied from WhatsApp; `src/app/names.ts`): when a member has no juz and a booked juz has her name written that way, she is asked «هل اسمك مكتوب في الختمة هكذا؟» and takes it in one tap. Nobody else sees anything. In the names list, rows keep what the admin is typing while others change their ajza.
+A member's juz is the one under her exact name, as always. Members type their name when they join and admins type names in the names list, so one person's name is sometimes written two ways (ة or ه, أ or ا, a mark copied from WhatsApp; `src/app/names.ts`): when a member has no juz and a booked juz has her name written that way, she is asked «هل اسمك مكتوب في الختمة هكذا؟» and takes it in one tap. Nobody else sees anything. When every juz is taken and none is under her name at all, not even a finished one, the page says so and lets her pick her name as the khitma writes it: it showed nothing before, and members wrote that their juz had gone. Not to the admin, who may not be reading, nor in a one-time khitma, which offers latecomers a juz instead (`src/app/all-booked.ts`). In the names list, rows keep what the admin is typing while others change their ajza; «حفظ» or the keyboard's own button saves a name, and a booking's age shows from its third day.
 
 ## Text size and dark mode
 
@@ -150,7 +160,7 @@ Problems on people's phones reach Google Analytics as events (`src/app/field-rep
 - `app_error`: an error the app didn't handle, with `error_message` (anything not in English, such as a name in it, becomes `…`), `error_where` (file and position) and `error_source` (`angular`, `window` or `promise`). Each error is sent once, and at most five per page.
 - `dialog_offscreen`: a dialog whose buttons reach outside the screen, with `dialog` (its component, e.g. `app-start-new-khitma`), `overflow_px`, `viewport` and `root_font_px`.
 
-To see the parameters in GA4's reports, register them once as event-scoped custom dimensions (Admin → Custom definitions). The same goes for the parameters of the features' own events: `text_size_changed` (`text_size`), `theme_changed` (`theme`), `reminder_added` (`calendar`), `all_booked_suggestion` (`action`, `step`), `repeat_prompt` (`action`), `big_screen_names` (`hidden`), and `schedule` on `group_created`.
+To see the parameters in GA4's reports, register them once as event-scoped custom dimensions (Admin → Custom definitions). The same goes for the parameters of the features' own events: `text_size_changed` (`text_size`), `theme_changed` (`theme`), `reminder_added` (`calendar`), `all_booked_suggestion` (`action`, `step`), `member_reclaimed` (`source`: `dashboard`, `no_juz`, or none from the join page), `repeat_prompt` (`action`), `big_screen_names` (`hidden`), and `schedule` on `group_created`.
 
 ## Backups
 

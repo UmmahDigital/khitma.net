@@ -1,1 +1,17 @@
-<iframe width="100%" height="100%" frameBorder="0" [src]="urlSafe"></iframe>
+@if (loading) {
+  <app-loading class="quran-loading" aria-hidden="true"></app-loading>
+}
+<iframe [class.with-bar]="groupId" width="100%" frameBorder="0" [src]="urlSafe" [title]="common.translation.menu?.book || 'المصحف الشريف'"
+  (load)="frameLoaded($event.target)"></iframe>
+
+@if (groupId) {
+  <!-- Opened from a khitma: finishing the juz, and the way back, stay in reach while reading. -->
+  <div class="quran-bar">
+    <div class="quran-bar-actions">
+      @if (isMine) {
+        <button mat-flat-button class="action-btn quran-done" (click)="finish()"><span [translate]="'sequential.finished'">أتممت قراءة جزء</span> {{ juzNumber }}</button>
+      }
+      <a mat-button class="quran-back" [routerLink]="['/group', groupId, 'dashboard']" [replaceUrl]="true"><span [translate]="'sequential.backToKhitma'">العودة للختمة</span></a>
+    </div>
+  </div>
+}

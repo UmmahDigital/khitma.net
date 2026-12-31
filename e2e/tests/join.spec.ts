@@ -60,6 +60,20 @@ test.describe('joining a group from an invite link', () => {
       .toMatchObject({ 'أبو أحمد': { isTaskDone: false }, 'سارة': { isTaskDone: false } });
   });
 
+  test('the keyboard’s own button joins, once there is a name', async ({ page }) => {
+    const groupId = newGroupId('join-enter');
+    await createSequentialGroup(groupId, { title: 'ختمة العائلة', author: 'أبو أحمد' });
+    await openApp(page, `/group/${groupId}`);
+    const name = page.getByLabel('اسمك');
+    await expect(name).toHaveAttribute('enterkeyhint', 'go');
+    await name.fill('   ');
+    await name.press('Enter');
+    await expect(page).toHaveURL(new RegExp(`/group/${groupId}/join$`));
+    await name.fill('سارة');
+    await name.press('Enter');
+    await expect(page.getByText('السلام عليكم يا سارة')).toBeVisible();
+  });
+
   // iPhones often delete what a site stored about ten seconds into a first visit from a link; some have joined by then.
   test('a juz picked right after joining is saved, even when the browser deletes the site’s data', async ({ page, context }) => {
     const groupId = newGroupId('join-cleared');

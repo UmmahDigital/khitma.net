@@ -43,8 +43,14 @@ body {
   margin: 0;
   // font-family: "Scheherazade", serif !important;
   // font-size: 100% !important;
-  // Beside the app's column on wide screens, in light and dark.
+  // Beside the app's column on wide screens, in light and dark. On phones the app covers it, and iPhones give their bar
+  // below the page this colour.
   background: black;
+
+  @media (max-width: 959.98px) {
+    background: var(--page-bg);
+  }
+
   overflow: hidden;
 }
 

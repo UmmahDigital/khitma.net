@@ -4,6 +4,8 @@ import { Juz, JUZ_STATUS } from './entities/entities';
 
 const DAY = 86_400_000;
 export const STALE_AFTER_DAYS = 7;
+/** In the names list, a booking's age shows from its third day: before, it says nothing an admin would act on. */
+export const AGE_SHOWN_FROM_DAYS = 3;
 
 export function bookedForDays(juz: Juz, now = Date.now()): number | null {
   const at = juz?.updatedAt?.toMillis?.();

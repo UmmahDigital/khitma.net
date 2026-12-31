@@ -2,7 +2,7 @@
   <div>
     @if (group.isDone() > 0) {
       <section class="khitma-done">
-        <app-khitma-done-celebration></app-khitma-done-celebration>
+        <app-khitma-done-celebration [calm]="group.purpose === 'memorial'"></app-khitma-done-celebration>
         @if (memorialDuaText) {
           <div class="memorial-dua">
             <p class="memorial-dua-title" [translate]="'purpose.duaTitle'">دعاء للمتوفّى</p>
@@ -35,9 +35,10 @@
         <ng-container *ngTemplateOutlet="startOwn; context: { source: 'completion' }"></ng-container>
       </section>
     }
-    <div class="block user-msg" style="margin:32px auto; text-align: center;">
-    @if (offerAfter !== null && offeredJuz === null && !group.isDone()) {
-      <!-- Just finished, and nothing left to take here: the best moment to start a khitma of their own. -->
+    <div class="block user-msg my-part">
+    @if (offerAfter !== null && offeredJuz === null && !isLongRunning && !group.isDone()) {
+      <!-- Just finished, and nothing left to take here: the best moment to start a khitma of their own. In a khitma
+           that has gone round many times it was asked after every juz, and read as noise (see finishedText). -->
       <div class="next-juz-offer">
         <p class="next-juz-title" [translate]="'sequential.thanks'">جزاكم الله خيرًا 🤍</p>
         <ng-container *ngTemplateOutlet="statusCard"></ng-container>
@@ -64,7 +65,7 @@
         @for (juzIndex of myAjzaIndexes; track juzIndex) {
           <section class="my-juz-card">
             <section class="my-juz-actions">
-              <a [routerLink]="['/quran/juz' , juzIndex + 1]" class="quran-explorer-btn">
+              <a [routerLink]="['/quran/juz' , juzIndex + 1]" [queryParams]="{ group: group.id }" class="quran-explorer-btn">
                 <mat-icon>
                 menu_book</mat-icon>
                 <span>{{juzIndex + 1}}</span>
@@ -74,14 +75,18 @@
               <button class="giveup-btn" mat-button (click)="juzGiveup(juzIndex)"><span
               [translate]="'sequential.release'">تنازل عن الجزء</span></button>
             </section>
-            <button mat-button class="remind-btn" [matMenuTriggerFor]="reminderMenu" (click)="reminderJuz = juzIndex">
-              <mat-icon>alarm</mat-icon> <span [translate]="'reminder.button'">ذكّرني بقراءته</span>
-            </button>
+            @if (!isLongRunning) {
+              <button mat-button class="remind-btn" [matMenuTriggerFor]="reminderMenu" (click)="reminderJuz = juzIndex">
+                <mat-icon>alarm</mat-icon> <span [translate]="'reminder.button'">ذكّرني بقراءته</span>
+              </button>
+            }
           </section>
         }
-        <div class="space"></div>
       </div>
+      <!-- Below the ajza still to read, so the next «أتممت» comes up exactly where this one was. -->
+      <ng-container *ngTemplateOutlet="finishedLine"></ng-container>
     } @else {
+      <ng-container *ngTemplateOutlet="finishedLine"></ng-container>
       @if (this.group.hasIdleAjza()) {
         <span [translate]="'sequential.select'">اختر أيّ جزء متاح (باللون الأحمر).</span>
       } @else if (suggestion) {
@@ -106,6 +111,21 @@
               <button mat-stroked-button (click)="continueAs(name)">{{ name }}</button>
             }
           </div>
+        </div>
+      }
+      @if (hasNoJuzHere) {
+        <div class="no-juz">
+          <p class="no-juz-title">{{ noJuzTitle }}</p>
+          <p [translate]="'sequential.noJuzText'">قد يكون اسمك مكتوبًا بشكل آخر.</p>
+          @if (!choosingName) {
+            <button mat-stroked-button (click)="choosingName = true"><span [translate]="'sequential.noJuzButton'">اختر اسمك من القائمة</span></button>
+          } @else {
+            <div class="name-choices">
+              @for (name of namesHere; track name) {
+                <button mat-stroked-button (click)="continueAs(name, 'no_juz')">{{ name }}</button>
+              }
+            </div>
+          }
         </div>
       }
     }
@@ -159,14 +179,11 @@
       [celebrateJuzIndex]="celebrateJuzIndex" (onJuzSelection)="juzSelected($event)">
     </app-juz-grid>
   </section>
-  <div class="space" style="margin-bottom: -16px;"></div>
-  <div class="space"></div>
   <!-- <section class="action-panel mat-elevation-z16"> -->
   <div class="center-center names-toggle-container">
     <mat-slide-toggle [(ngModel)]="showNames"><span [translate]="'sequential.toggle'">إظهار قائمة الأسماء</span>
   </mat-slide-toggle>
 </div>
-<div class="space"></div>
 @if (showNames) {
   <section class="juz-list-section">
     <app-juz-list [ajza]="group.ajza" [myAjzaIndexes]="myAjzaIndexes" [allowEdit]="isAdmin"
@@ -176,6 +193,17 @@
 }
 </div>
 }
+<ng-template #finishedLine>
+  @if (finishedText) {
+    <p class="finished-line" role="status">
+      <svg viewBox="0 0 18 18" aria-hidden="true">
+        <circle cx="9" cy="9" r="9"></circle>
+        <path d="M5 9.3l2.7 2.7L13 6.5"></path>
+      </svg>
+      <span>{{ finishedText }}</span>
+    </p>
+  }
+</ng-template>
 <ng-template #statusCard>
   <button mat-button class="status-card-btn" (pointerdown)="prepareCard('juz')" (click)="shareCard('juz')">
     <mat-icon>image</mat-icon> <span [translate]="'shareCard.button'">شارك في حالة واتساب</span>

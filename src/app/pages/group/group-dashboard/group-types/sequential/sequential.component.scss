@@ -122,13 +122,23 @@
     white-space: normal;
 }
 
+// What this member reads: 32px above it, where «أتممت» always was.
+.my-part {
+    margin: 32px auto 24px;
+    text-align: center;
+}
+
 .juz-grid-section,
 .juz-list-section {
     margin: 0;
 }
 
+.names-toggle-container {
+    margin-top: 28px;
+}
+
 .juz-list-section {
-    margin-top: -32px;
+    margin-top: 16px;
 }
 
 .khitma-info {
@@ -298,6 +308,89 @@
   .undo-round-btn {
     color: var(--primary);
     font-weight: 700;
+  }
+}
+
+// What the member finished, once nothing is left for them to do here.
+.finished-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--tint);
+  color: var(--tint-text);
+  font-size: text(21px);
+  font-weight: 700;
+  line-height: 1.35;
+
+  // Below another juz still to read.
+  div + & {
+    margin-top: 16px;
+  }
+
+  svg {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin-inline-end: 10px;
+  }
+
+  circle {
+    fill: var(--primary);
+  }
+
+  path {
+    fill: none;
+    stroke: var(--surface);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  // The group page spaces every span of a message out as a block.
+  span {
+    display: inline;
+    margin: 0;
+  }
+}
+
+// «لا يوجد جزء باسم «…» في هذه الختمة»: why nothing is here to read, and the way to it.
+.no-juz {
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--surface-shadow-raised);
+
+  p {
+    margin: 0 0 12px;
+    font-size: text(18px);
+    line-height: 1.4;
+    color: var(--text-muted);
+  }
+
+  .no-juz-title {
+    margin-bottom: 4px;
+    font-size: text(20px);
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .name-choices {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: -4px;
+
+    > * {
+      margin: 4px;
+    }
+  }
+
+  ::ng-deep span {
+    display: inline;
+    margin: 0;
   }
 }
 

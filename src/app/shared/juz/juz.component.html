@@ -11,39 +11,25 @@
       </div>
     </div>
   } @else {
-    @if (isEditMode) {
-      <div class="fx-row-wrap">
-        <div class="fx-flex-20 center-center">
-          <span class="index" (click)="juzClicked()">{{juz.index+1}}</span>
-        </div>
-        <div class="fx-flex-80">
-          <div class="fx-row-wrap">
-            <div class="fx-flex-80">
-              <mat-form-field class="block" subscriptSizing="dynamic">
-                <!-- <mat-label>صاحب الجزء:</mat-label> -->
-                <input matInput type="text" [(ngModel)]="updatedOwner" autocomplete="off">
-                <!-- <button mat-button *ngIf="value" matSuffix mat-icon-button aria-label="Clear"
-                (click)="value=''">
-                <mat-icon>close</mat-icon>
-              </button> -->
-            </mat-form-field>
-            @if (ageText) {
-              <span class="booking-age">{{ ageText }}</span>
-            }
-          </div>
-          @if (updatedOwner !=  juz.owner) {
-            <div class="fx-flex-20 center-center"
-              (click)="updateOwner(updatedOwner)">
-              <mat-icon>save</mat-icon>
-            </div>
+    <div class="fx-row-wrap">
+      <div class="fx-flex-20 center-center">
+        <span class="index" (click)="juzClicked()">{{juz.index+1}}</span>
+      </div>
+      <div class="fx-flex-80 name-edit">
+        <div class="name-field">
+          <mat-form-field class="block" subscriptSizing="dynamic">
+            <input matInput type="text" [(ngModel)]="updatedOwner" autocomplete="off" enterkeyhint="done"
+              [attr.aria-label]="nameLabel" (keydown.enter)="saveOnEnter($event)">
+          </mat-form-field>
+          @if (ageText) {
+            <span class="booking-age">{{ ageText }}</span>
           }
         </div>
+        @if (updatedOwner !=  juz.owner) {
+          <button type="button" mat-flat-button class="save-name" (click)="updateOwner(updatedOwner)"><span [translate]="'dialog.add'">حفظ</span></button>
+        }
       </div>
     </div>
   }
-}
-
-
-
 
 </div>

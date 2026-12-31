@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { joinedGroups, openApp } from '../support/app';
-import { createSameTaskGroup, newGroupId } from '../support/fixtures';
+import { createSameTaskGroup, createSequentialGroup, JUZ_STATUS, newGroupId } from '../support/fixtures';
 
 const ADMIN = 'أبو أحمد';
 
@@ -16,4 +16,31 @@ test('an open dialog sits above the page and dims it', async ({ page }) => {
   // Above the page's own z-indexed elements, such as the progress circle (2 and 3).
   await expect(page.locator('.cdk-overlay-container')).toHaveCSS('z-index', '1000');
   await expect(page.locator('.cdk-overlay-backdrop')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.32)');
+});
+
+test('a question’s first answer looks pressed only for someone using a keyboard', async ({ page }) => {
+  test.skip(!!test.info().project.metadata?.oldestSupportedBrowser, 'Browsers without :focus-visible keep the look they had.');
+  const groupId = newGroupId('dialog-focus');
+  await createSequentialGroup(groupId, { author: ADMIN, assigned: { 5: { owner: 'سارة', status: JUZ_STATUS.BOOKED } } });
+  await openApp(page, `/group/${groupId}`, { storage: { groups: joinedGroups({ [groupId]: 'سارة' }) } });
+  const done = page.getByRole('button', { name: 'أتممت قراءة جزء 5' });
+  const notYet = page.getByRole('button', { name: 'ليس بعد' });
+  const shade = () => notYet.evaluate((button) => getComputedStyle(button.querySelector('.mat-mdc-button-persistent-ripple')!, '::before').opacity);
+
+  await done.tap();
+  // The dialog gives it the focus either way, so a keyboard starts there.
+  await expect(notYet).toBeFocused();
+  await expect.poll(shade).toBe('0');
+  // As much room below the answers as beside them.
+  const surface = (await page.locator('.mat-mdc-dialog-surface').boundingBox())!;
+  const answer = (await notYet.boundingBox())!;
+  expect(Math.round(surface.y + surface.height - answer.y - answer.height)).toBe(22);
+  await notYet.tap();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await page.keyboard.press('Tab');
+  await done.focus();
+  await page.keyboard.press('Enter');
+  await expect(notYet).toBeFocused();
+  await expect.poll(async () => Number(await shade())).toBeGreaterThan(0);
 });
