@@ -348,3 +348,53 @@ hr {
     bottom: $bottom-bar-height;
   }
 }
+
+// A page's own bar at the bottom of the screen: «أتممت» below the mushaf, or marking several ajza as read.
+.bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  height: $bottom-bar-height;
+  box-sizing: border-box;
+  padding: 10px 16px;
+  background: var(--surface);
+  box-shadow: 0 -4px 16px rgba(7, 94, 84, 0.14);
+
+  @include dark {
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.45);
+  }
+
+  // The app's column, the middle third of wide screens (#app-container).
+  &.in-app-column {
+    @media (min-width: 960px) {
+      left: 33.5%;
+      right: 33.5%;
+    }
+  }
+}
+
+// The second button stays in its place when the main one joins it.
+.bottom-bar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  max-width: 480px;
+  margin: 0 auto;
+
+  .mat-mdc-button-base {
+    flex: none;
+    height: 52px;
+    font-size: text(18px);
+  }
+
+  .action-btn.mat-mdc-button-base {
+    flex: 1 1 auto;
+    font-weight: 700;
+  }
+
+  .mat-mdc-button-base + .mat-mdc-button-base {
+    margin-inline-start: 6px;
+  }
+}

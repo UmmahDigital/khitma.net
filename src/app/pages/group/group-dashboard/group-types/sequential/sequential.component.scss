@@ -192,6 +192,7 @@
 
 // "Help finish": what the khitma still needs, and one tap to ask for it on WhatsApp.
 .help-finish {
+  scroll-margin-top: 16px;
   margin: 0 auto 36px;
   padding: 12px 16px 14px;
   max-width: 420px;
@@ -220,6 +221,18 @@
     font-size: text(16px);
     color: var(--tint-text);
   }
+
+  .marking-title {
+    margin: 2px 0 0;
+  }
+}
+
+.mark-several-btn.mat-mdc-button-base {
+  display: flex;
+  margin: 6px auto -4px;
+  color: var(--tint-text);
+  font-size: text(18px);
+  font-weight: 700;
 }
 
 // "Read another juz?": offered right after finishing one.

@@ -83,6 +83,12 @@ Two thirds of the visits to khitmas that have run for months are a reader pressi
 - **«تنازل عن الجزء»** acts at once; «تراجع» takes the juz back for eight seconds, unless someone else has taken it or a new round began.
 - **The Quran page**, opened from a member's juz (`/quran/juz/9?group=…`), keeps «أتممت» and the way back below the mushaf. The khitma's page does the finishing (`finishFromQuranPage`), with the same question, round check, thanks and events; the Quran page only asks and leads there. While a page has its own bar at the bottom it puts `has-bottom-bar` on the body, and the "no connection" bar sits above it.
 - **A memorial khitma** completes with a quiet heading above the supplication; the others keep their gift to open.
+- **«ذكّر القرّاء»**, once every juz is taken, sends only the names still reading, with a link (`/group/{id}?check=1`): on a phone that hasn't joined, the join page lists those names, and each reader taps hers and confirms, with nothing to type. The juz is on the server before the khitma opens, because people close the page as soon as it says it's done. A phone that has joined goes to its own juz. In a khitma's first round every member can send it; later, only the admin. The full table stays in «مشاركة وضع الختمة».
+- **«تسجيل إتمام عدّة أجزاء»**: admins choose ajza on the grid and mark them as read in one write (`updateAjza`), with «تراجع» for eight seconds. Tapping one juz works as it always did.
+
+## Starting a khitma
+
+The page after creating a juz khitma offers its organiser a juz of their own («ابدأ بنفسك») before the invitation: khitmas whose organiser takes one in the first ten minutes were completed four times as often. The form for a recurring khitma asks when each new one starts, daily, on Fridays, monthly, or by hand, which stays chosen until they choose. A one-time khitma's deadline is among «خيارات أخرى»: khitmas with one finished no more often.
 
 ## Repeating khitmas
 
@@ -160,7 +166,7 @@ Problems on people's phones reach Google Analytics as events (`src/app/field-rep
 - `app_error`: an error the app didn't handle, with `error_message` (anything not in English, such as a name in it, becomes `…`), `error_where` (file and position) and `error_source` (`angular`, `window` or `promise`). Each error is sent once, and at most five per page.
 - `dialog_offscreen`: a dialog whose buttons reach outside the screen, with `dialog` (its component, e.g. `app-start-new-khitma`), `overflow_px`, `viewport` and `root_font_px`.
 
-To see the parameters in GA4's reports, register them once as event-scoped custom dimensions (Admin → Custom definitions). The same goes for the parameters of the features' own events: `text_size_changed` (`text_size`), `theme_changed` (`theme`), `reminder_added` (`calendar`), `all_booked_suggestion` (`action`, `step`), `member_reclaimed` (`source`: `dashboard`, `no_juz`, or none from the join page), `repeat_prompt` (`action`), `big_screen_names` (`hidden`), and `schedule` on `group_created`.
+To see the parameters in GA4's reports, register them once as event-scoped custom dimensions (Admin → Custom definitions). The same goes for the parameters of the features' own events: `text_size_changed` (`text_size`), `theme_changed` (`theme`), `reminder_added` (`calendar`), `all_booked_suggestion` (`action`, `step`), `member_reclaimed` (`source`: `dashboard`, `no_juz`, or none from the join page), `juz_done_batch` (`count`), `repeat_prompt` (`action`), `big_screen_names` (`hidden`), and `schedule` on `group_created`.
 
 ## Backups
 

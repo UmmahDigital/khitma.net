@@ -50,6 +50,15 @@ section > header {
   .pick-date-btn {
     margin-top: 4px;
   }
+
+  .when-next {
+    margin: 12px 0 0;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--tint);
+    color: var(--tint-text);
+    line-height: 1.5;
+  }
 }
 
 // "What is this khitma for?": chips that wrap on small phones, then the name and رحمه/رحمها for memorial khitmas.

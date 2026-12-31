@@ -2,8 +2,9 @@
   @for (juz of ajza; track juz) {
     <div class="fx-flex-20" style="text-align:center">
       <!-- A button, so the juz can be reached with a keyboard; its label says its state, and whose it is. -->
-      <button type="button" class="juz-button" [attr.aria-label]="label(juz)" (click)="juzClicked(juz)">
-        <app-juz-toggle [juz]="juz" [isMyJuz]="myAjzaIndexes.indexOf(juz.index)>=0"
+      <button type="button" class="juz-button" [attr.aria-label]="label(juz)" (click)="juzClicked(juz)"
+        [disabled]="!!chosen && juz.status !== JUZ_STATUS.BOOKED" [attr.aria-pressed]="chosen ? chosen.has(juz.index) : null">
+        <app-juz-toggle [juz]="juz" [isMyJuz]="myAjzaIndexes.indexOf(juz.index)>=0" [chosen]="!!chosen?.has(juz.index)"
           [celebrate]="juz.index === celebrateJuzIndex">
         </app-juz-toggle>
       </button>

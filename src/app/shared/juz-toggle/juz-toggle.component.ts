@@ -15,6 +15,8 @@ export class JuzToggleComponent implements OnInit {
   @Input() isMyJuz: boolean;
   /** Plays the "finished" moment once, when this circle appears as done. */
   @Input() celebrate = false;
+  /** Chosen to be marked as read, with others. */
+  @Input() chosen = false;
 
   stateName: string;
 
@@ -41,6 +43,10 @@ export class JuzToggleComponent implements OnInit {
 
     if (this.celebrate && this.stateName === "done") {
       classes += " celebrate";
+    }
+
+    if (this.chosen) {
+      classes += " chosen";
     }
 
     return classes;

@@ -63,7 +63,8 @@
     "freeAsk": "Jemput seseorang untuk membacanya supaya khatam dapat disempurnakan.",
     "helpMessage": "Bantu kami menyempurnakan khatam “{title}” 🤍\n{count} masih tiada pembaca: {list}\nPilih satu juzuk melalui pautan ini:",
     "allBooked": "Semua juzuk sudah diambil; {count} masih sedang dibaca",
-    "remind": "Ingatkan pembaca melalui WhatsApp"
+    "remind": "Ingatkan pembaca melalui WhatsApp",
+    "checkMessage": "Tinggal {count} lagi untuk melengkapkan khatam 🤍\nSudah selesai membaca bahagian anda? Tekan nama anda di sini:"
   },
   "aqsa": {
     "currentPages": "Muka surat semasa anda",
@@ -82,6 +83,8 @@
   },
   "gInvite": {
     "message": "Mesej jemputan (anda boleh menyuntingnya)",
+    "startYourself": "Mulakan dengan diri anda",
+    "takeJuz": "Saya baca juzuk {juz}",
     "share": "Jemputan menyertai kumpulan khatam",
     "go": "Pergi ke halaman kumpulan khatam"
   },
@@ -112,7 +115,9 @@
     "distr": "Ahli menyertai kumpulan dahulu, kemudian anda memulakan khatam dan muka surat mushaf dibahagikan sama rata antara mereka. Sesuai untuk kumpulan besar: dengan 60 orang, setiap orang membaca kira-kira sepuluh muka surat.",
     "distrNo": "Setiap ahli membaca juzuk yang berbeza, jadi kumpulan itu bersama-sama mengkhatamkan seluruh al-Quran.",
     "recurringNoDesc": "Untuk khatam keluarga bagi insan tersayang yang telah meninggal dunia (semoga Allah merahmati mereka), ketika takziah, dan pada majlis-majlis istimewa.",
-    "noRepeat": "Tanpa ulangan"
+    "noRepeat": "Tanpa ulangan",
+    "whenNext": "Bilakah setiap khatam baharu bermula?",
+    "byMyself": "Saya mulakan sendiri"
   },
   "gKhitma": {
     "header": "Khatam Ramadan Masjid al-Aqsa",
@@ -165,6 +170,10 @@
     "backToKhitma": "Kembali ke khatam",
     "release": "Lepaskan juzuk ini",
     "givenBack": "Juzuk {juz} kini kosong untuk orang lain",
+    "markSeveral": "Tandakan beberapa juzuk selesai",
+    "markChoose": "Pilih juzuk yang telah dibaca",
+    "markDone": "Tandakan {count} selesai",
+    "marked": "{count} ditandakan selesai",
     "select": "Pilih mana-mana juzuk yang masih kosong (berwarna merah).",
     "allTitle": "Semua juzuk sudah diambil",
     "allRead": "Namun anda masih boleh berkongsi pahala dengan membaca juzuk {juz}.",
@@ -240,7 +249,10 @@
     "isThisYou": "Pernah menyertai? Pilih nama anda untuk mendapatkan semula juzuk anda:",
     "inApp": "Untuk menyimpan khatam anda dalam telefon ini, buka pautan ini dalam pelayar anda (Safari atau Chrome) melalui menu aplikasi.",
     "name": "Nama anda",
-    "join": "Sertai khatam"
+    "join": "Sertai khatam",
+    "checkTitle": "Sudah selesai membaca juzuk anda?",
+    "checkText": "Tekan nama anda untuk menandakannya selesai",
+    "checkNotHere": "Nama saya tiada di sini"
   },
   "home": {
     "archive": "Arkib khatam",

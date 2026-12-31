@@ -89,6 +89,25 @@
       <textarea rows="4" matInput [(ngModel)]="description" name="description"></textarea>
     </mat-form-field>
 
+    @if (asksWhenNext) {
+      <div class="deadline-choice">
+        <h2 [translate]="'gCreate.whenNext'">متى تبدأ كل ختمة جديدة؟</h2>
+        <div class="choice-chips" role="group">
+          <button type="button" class="choice-chip" [class.selected]="schedule?.every === 'day'" [attr.aria-pressed]="schedule?.every === 'day'"
+            (click)="startEvery('day')"><span [translate]="'schedule.day'">كل يوم</span></button>
+          <button type="button" class="choice-chip" [class.selected]="schedule?.every === 'week'" [attr.aria-pressed]="schedule?.every === 'week'"
+            (click)="startEvery('week')"><span [translate]="'repeat.weekly'">كل جمعة</span></button>
+          <button type="button" class="choice-chip" [class.selected]="schedule?.every === 'month'" [attr.aria-pressed]="schedule?.every === 'month'"
+            (click)="startEvery('month')"><span [translate]="'schedule.month'">أوّل كل شهر</span></button>
+          <button type="button" class="choice-chip" [class.selected]="!schedule" [attr.aria-pressed]="!schedule"
+            (click)="startEvery(null)"><span [translate]="'gCreate.byMyself'">أبدأ كل ختمة بنفسي</span></button>
+        </div>
+        @if (whenNextText) {
+          <p class="when-next">{{ whenNextText }}</p>
+        }
+      </div>
+    }
+
     @if (asksDeadline) {
       <div class="deadline-choice">
         <h2 [translate]="'deadline.question'">متى تريدون إتمام الختمة؟</h2>

@@ -25,6 +25,12 @@
     outline: none;
   }
 
+  // Not among what can be chosen now.
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
   // Pressed: the circle gives a little.
   .juz-toggle {
     transition: transform 120ms ease-out;

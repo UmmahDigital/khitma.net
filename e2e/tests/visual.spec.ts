@@ -277,6 +277,25 @@ test.describe('screenshots of the current design', () => {
     }
   });
 
+  test('sequential group: admin marks several ajza at once', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await openAsMember(page, 'visual-rotation', ADMIN);
+    await page.getByRole('button', { name: 'تسجيل إتمام عدّة أجزاء' }).click();
+    for (const juz of [6, 7, 12, 15]) {
+      await page.locator('app-juz-grid .juz-button').nth(juz - 1).click();
+    }
+    // Where the page had scrolled to is settled first.
+    await page.locator('.help-finish').evaluate((card) => card.scrollIntoView({ block: 'start' }));
+    await snap(page, 'sequential-mark-several');
+  });
+
+  test('join page from the reminder: who is still reading', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await openApp(page, '/group/visual-rotation?check=1', { freezeTime: true });
+    await expect(page.getByRole('heading', { name: 'أتممت جزءك؟' })).toBeVisible();
+    await snap(page, 'group-check-off');
+  });
+
   test('sequential group: admin changes a name in the list', async ({ page }) => {
     await page.setViewportSize(PHONE);
     await openAsMember(page, 'visual-family', ADMIN);

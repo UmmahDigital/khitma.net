@@ -13,6 +13,86 @@
   }
 }
 
+// From the reminder: a name each, big enough to find and tap.
+.check-off {
+  text-align: center;
+
+  h2 {
+    margin: 0;
+    font-size: text(24px);
+    line-height: 1.4;
+  }
+
+  p {
+    margin: 0 0 14px;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+
+  .check-names {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .check-name {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    min-height: 52px;
+    padding: 6px 8px;
+    border: 1px solid var(--choice-border);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    line-height: 1.25;
+    text-align: start;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 120ms ease-out;
+
+    &:active {
+      background: var(--primary-tonal);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.5;
+    }
+
+    &.saving {
+      opacity: 1;
+      background: var(--primary-tonal);
+    }
+  }
+
+  // The juz as it looks on the grid while it's being read.
+  .check-juz {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    margin-inline-end: 8px;
+    border-radius: 50%;
+    background: $status-booked-bg-color;
+    color: $status-booked-color;
+    font-weight: 700;
+    line-height: 34px;
+    text-align: center;
+  }
+
+  .check-owner {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
 .continue-as {
   margin-top: 16px;
 

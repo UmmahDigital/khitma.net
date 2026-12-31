@@ -208,32 +208,34 @@ export class KhitmaGroupService {
    * server has the change, which can be much later offline; rejects with `permission-denied` when it was refused.
    */
   updateJuz(groupId, juzIndex, ownerName, juzStatus, round?: number): Promise<void> {
+    if (juzIndex == null) {
+      return Promise.resolve(); // [todo]: handle error
+    }
+    return this.updateAjza(groupId, [{ index: juzIndex, owner: ownerName, status: juzStatus }], round);
+  }
+
+  /** The same for several ajza, in one write: all of them change, or none when the round has ended. */
+  updateAjza(groupId, changes: { index: number; owner: string; status: number }[], round?: number): Promise<void> {
     let currentSequentialKhitma = <KhitmaGroup_Sequential>this._currentGroupObj;
 
     if (!groupId) {
       groupId = this._currentGroupObj.id;
     }
 
-    if (juzIndex == null) {
-      return Promise.resolve(); // [todo]: handle error
-    }
-
     round = round ?? (currentSequentialKhitma.cycle || 0);
 
     // [todo]: might need to change code below when supporting multigroup
 
-    currentSequentialKhitma.ajza[juzIndex] = {
-      index: juzIndex,
-      status: juzStatus,
-      owner: ownerName || '',
-    };
-
-    if (juzStatus == JUZ_STATUS.IDLE) {
-      currentSequentialKhitma.ajza[juzIndex].owner = '';
+    for (const { index, owner, status } of changes) {
+      currentSequentialKhitma.ajza[index] = {
+        index,
+        status,
+        owner: status == JUZ_STATUS.IDLE ? '' : owner || '',
+      };
     }
 
     // When the last juz is done, the round is recorded as completed, in the same write.
-    const completedRound = juzStatus == JUZ_STATUS.DONE &&
+    const completedRound = changes.some((juz) => juz.status == JUZ_STATUS.DONE) &&
       currentSequentialKhitma.ajza.every((juz) => juz.status == JUZ_STATUS.DONE)
       ? { ['completedRounds.' + round]: serverTimestamp() }
       : {};
@@ -243,7 +245,9 @@ export class KhitmaGroupService {
     if (this._isV2Api) {
       let updatedObj = {};
       // updatedAt: when this juz last changed, e.g. how long a booking has been waiting.
-      updatedObj['ajza.' + juzIndex] = { ...currentSequentialKhitma.ajza[juzIndex], updatedAt: serverTimestamp() };
+      for (const { index } of changes) {
+        updatedObj['ajza.' + index] = { ...currentSequentialKhitma.ajza[index], updatedAt: serverTimestamp() };
+      }
 
       saved = updateDoc(this.groupDoc(groupId), { ...updatedObj, ...completedRound, ...guard });
     } else {
@@ -252,14 +256,16 @@ export class KhitmaGroupService {
     }
 
     // update also in the pesonal khitma
-    if (ownerName == this.localDB.getUsername(groupId)) {
-      this.localDB.updateMyPersonalKhitmahJuz(
-        currentSequentialKhitma.ajza[juzIndex]
-      );
+    const username = this.localDB.getUsername(groupId);
+    for (const { index, owner } of changes) {
+      if (owner == username) {
+        this.localDB.updateMyPersonalKhitmahJuz(currentSequentialKhitma.ajza[index]);
+      }
     }
 
-    if (juzStatus == JUZ_STATUS.DONE) {
-      this.globalKhitmaUpdateJuzFromGroup('ramadan2021', true);
+    const finished = changes.filter((juz) => juz.status == JUZ_STATUS.DONE).length;
+    if (finished) {
+      this.updateGlobalKhitaCounter('ramadan2021', 'totalAjzaCounter', finished);
     }
 
     return saved;
@@ -439,14 +445,6 @@ export class KhitmaGroupService {
     const delta = isDone ? 1 : -1;
 
     obj['ajza.' + juzIndex] = increment(delta);
-    obj['totalAjzaCounter'] = increment(delta);
-
-    updateDoc(this.globalDoc(id), obj);
-  }
-
-  globalKhitmaUpdateJuzFromGroup(id, isDone) {
-    let obj = {};
-    const delta = isDone ? 1 : -1;
     obj['totalAjzaCounter'] = increment(delta);
 
     updateDoc(this.globalDoc(id), obj);

@@ -63,7 +63,8 @@
     "freeAsk": "Lade jemanden ein, sie zu lesen, damit die Khitma vollendet wird.",
     "helpMessage": "Helft uns, die Khitma „{title}“ zu vollenden 🤍\n{count} ohne Leser: {list}\nWählt einen Juz über den Link:",
     "allBooked": "Alle Juz sind vergeben; {count} werden noch gelesen",
-    "remind": "Leser per WhatsApp erinnern"
+    "remind": "Leser per WhatsApp erinnern",
+    "checkMessage": "Noch {count} bis zur vollständigen Khitma 🤍\nDeinen fertig gelesen? Tippe hier auf deinen Namen:"
   },
   "aqsa": {
     "currentPages": "Deine aktuellen Seiten",
@@ -82,6 +83,8 @@
   },
   "gInvite": {
     "message": "Einladungsnachricht (du kannst sie bearbeiten)",
+    "startYourself": "Fang selbst an",
+    "takeJuz": "Ich lese Juz {juz}",
     "share": "Einladung zur Khitma-Gruppe",
     "go": "Zur Seite der Khitma-Gruppe"
   },
@@ -112,7 +115,9 @@
     "distr": "Zuerst treten die Mitglieder bei, dann startest du die Khitma und die Seiten des Mushaf werden gleichmäßig unter ihnen aufgeteilt. Ideal für große Gruppen: Bei 60 Personen liest jede etwa zehn Seiten.",
     "distrNo": "Jedes Mitglied liest einen anderen Juz, sodass die Gruppe gemeinsam den ganzen Koran vollendet.",
     "recurringNoDesc": "Für Familien-Khitmas für Verstorbene (möge Allah sich ihrer erbarmen), in Trauerhäusern und zu besonderen Anlässen.",
-    "noRepeat": "Nicht wiederholen"
+    "noRepeat": "Nicht wiederholen",
+    "whenNext": "Wann beginnt jede neue Khitma?",
+    "byMyself": "Ich beginne jede selbst"
   },
   "gKhitma": {
     "header": "Ramadan-Khitma der Al-Aqsa-Moschee",
@@ -165,6 +170,10 @@
     "backToKhitma": "Zurück zur Khitma",
     "release": "Juz abgeben",
     "givenBack": "Juz {juz} ist jetzt für andere frei",
+    "markSeveral": "Mehrere als gelesen markieren",
+    "markChoose": "Wähle die gelesenen Juz",
+    "markDone": "{count} als gelesen markieren",
+    "marked": "{count} als gelesen markiert",
     "select": "Wähle einen freien Juz (rot markiert).",
     "allTitle": "Alle Juz sind vergeben",
     "allRead": "Aber du kannst am Lohn teilhaben, indem du Juz {juz} liest.",
@@ -240,7 +249,10 @@
     "isThisYou": "Schon dabei? Wähle deinen Namen, um deinen Juz zurückzubekommen:",
     "inApp": "Damit deine Khitma auf diesem Handy gespeichert bleibt, öffne den Link über das Menü der App im Browser (Safari oder Chrome).",
     "name": "Dein Name",
-    "join": "Der Khitma beitreten"
+    "join": "Der Khitma beitreten",
+    "checkTitle": "Deinen Juz fertig gelesen?",
+    "checkText": "Tippe auf deinen Namen, um ihn als gelesen zu markieren",
+    "checkNotHere": "Mein Name ist nicht dabei"
   },
   "home": {
     "archive": "Khitma-Archiv",

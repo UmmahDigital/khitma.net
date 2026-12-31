@@ -153,7 +153,11 @@
   @if (repeatLine) {
     <p class="deadline-line repeat-line">🔁 {{ repeatLine }}</p>
   }
-  @if (!group.isDone()) {
+  @if (marking) {
+    <div class="help-finish" #markingCard>
+      <p class="help-finish-title marking-title" [translate]="'sequential.markChoose'">اختر الأجزاء التي تمّت قراءتها</p>
+    </div>
+  } @else if (!group.isDone()) {
     @if (freeAjza.length > 0) {
       <div class="help-finish">
         <p class="help-finish-title">{{ freeAjzaText }}</p>
@@ -164,19 +168,21 @@
         @if (impactLine) {
           <p class="help-finish-impact">🤍 {{ impactLine }}</p>
         }
+        <ng-container *ngTemplateOutlet="markSeveral"></ng-container>
       </div>
-    } @else if (isAdmin && readingAjza.length > 0) {
+    } @else if (canRemind && readingAjza.length > 0) {
       <div class="help-finish">
         <p class="help-finish-title">{{ allBookedText }}</p>
         <button mat-flat-button class="whatsapp-btn" (click)="remindReaders()">
           <mat-icon>share</mat-icon> <span [translate]="'sharing.remind'">ذكّر القرّاء عبر واتساب</span>
         </button>
+        <ng-container *ngTemplateOutlet="markSeveral"></ng-container>
       </div>
     }
   }
   <section class="juz-grid-section">
     <app-juz-grid class="app-juz-grid1" [ajza]="group.ajza" [myAjzaIndexes]="myAjzaIndexes"
-      [celebrateJuzIndex]="celebrateJuzIndex" (onJuzSelection)="juzSelected($event)">
+      [celebrateJuzIndex]="celebrateJuzIndex" [chosen]="marking" (onJuzSelection)="juzSelected($event)">
     </app-juz-grid>
   </section>
   <!-- <section class="action-panel mat-elevation-z16"> -->
@@ -193,6 +199,22 @@
 }
 </div>
 }
+@if (marking) {
+  <div class="bottom-bar in-app-column">
+    <div class="bottom-bar-actions">
+      <button mat-flat-button class="action-btn" [disabled]="!marking.size" (click)="markChosen()">{{ markText }}</button>
+      <button mat-button (click)="stopMarking()"><span [translate]="'dialog.cancel'">إلغاء</span></button>
+    </div>
+  </div>
+}
+<ng-template #markSeveral>
+  <!-- For admins who copy the group's replies into the app: each juz took two taps, and they mark five or more. -->
+  @if (isAdmin && readingAjza.length > 1) {
+    <button mat-button class="mark-several-btn" (click)="startMarking()">
+      <mat-icon>task_alt</mat-icon> <span [translate]="'sequential.markSeveral'">تسجيل إتمام عدّة أجزاء</span>
+    </button>
+  }
+</ng-template>
 <ng-template #finishedLine>
   @if (finishedText) {
     <p class="finished-line" role="status">

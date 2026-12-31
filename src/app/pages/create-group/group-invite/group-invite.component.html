@@ -5,9 +5,32 @@
       <h2 [translate]="'sharing.inviteTitle'">ادعُ أهلك وأصدقاءك</h2>
       <p [translate]="'sharing.inviteText'">كلّ من يفتح الرابط يكتب اسمه ويختار جزءًا ليقرأه.</p>
     </section>
+    @if (takenJuz !== null) {
+      <p class="start-yourself taken" role="status">
+        <svg viewBox="0 0 18 18" aria-hidden="true">
+          <circle cx="9" cy="9" r="9"></circle>
+          <path d="M5 9.3l2.7 2.7L13 6.5"></path>
+        </svg>
+        <span>{{ takenText }}</span>
+      </p>
+    } @else if (firstFreeJuz !== null) {
+      <!-- Khitmas whose organiser takes a juz in the first minutes are completed four times as often. -->
+      <section class="start-yourself">
+        <div class="start-yourself-row">
+          <strong [translate]="'gInvite.startYourself'">ابدأ بنفسك</strong>
+          <button mat-flat-button class="action-btn" (click)="takeJuz(firstFreeJuz)">{{ takeText }}</button>
+          @if (!choosingJuz) {
+            <button mat-button (click)="choosingJuz = true"><span [translate]="'sequential.allAnother'">جزء آخر</span></button>
+          }
+        </div>
+        @if (choosingJuz) {
+          <app-juz-grid [ajza]="ajza" (onJuzSelection)="takeJuz($event.index)"></app-juz-grid>
+        }
+      </section>
+    }
     <mat-form-field appearance="fill" class="block">
       <mat-label [translate]="'gInvite.message'">رسالة الدعوة للانضمام (يمكنك تعديلها)</mat-label>
-      <textarea matInput rows="6" [(ngModel)]="inviteMsg" name="invite-msg"></textarea>
+      <textarea matInput rows="5" [(ngModel)]="inviteMsg" name="invite-msg"></textarea>
     </mat-form-field>
     <button class="block large action-btn whatsapp-btn" mat-flat-button (click)="sendOnWhatsApp()">
       <mat-icon>share</mat-icon> <span [translate]="'sharing.whatsapp'">إرسال عبر واتساب</span>

@@ -3,6 +3,7 @@ import { doc, Firestore, getDoc, increment, serverTimestamp, setDoc } from 'fire
 import { GoogleAnalyticsService } from './analytics';
 import { FIRESTORE } from './firestore';
 import {
+  CHECK_PARAM,
   isRefCode,
   newRefCode,
   REF_CODE_KEY,
@@ -42,6 +43,11 @@ export class ReferralService {
   /** The group's link, carrying this phone's reference. */
   groupUrl(groupId: string): string {
     return withLanguageHint(withRef(location.origin + '/group/' + groupId, this.myCode), appLanguage());
+  }
+
+  /** The group's link for its readers to say their juz is done: its join page lists who is still reading. */
+  checkUrl(groupId: string): string {
+    return this.groupUrl(groupId) + '&' + CHECK_PARAM + '=1';
   }
 
   /** The home page, carrying this phone's reference: for inviting people to start khitmas of their own. */

@@ -14,10 +14,14 @@ import { fill } from '../../share-messages';
 })
 export class JuzGridComponent implements OnInit {
 
+  readonly JUZ_STATUS = JUZ_STATUS;
+
   @Input() ajza: Juz[];
   @Input() myAjzaIndexes: number[] = [];
   /** The juz just finished on this phone, whose circle marks the moment. */
   @Input() celebrateJuzIndex: number = null;
+  /** While several ajza are being chosen: the ones chosen so far. Only booked ones can be. */
+  @Input() chosen: Set<number> | null = null;
   @Output() onJuzSelection = new EventEmitter<Juz>();
 
   constructor(private common: CommonService) { }

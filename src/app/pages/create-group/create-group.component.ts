@@ -9,7 +9,7 @@ import {
 import { DeadlineChoice, deadlineDate, deadlineText, isoDate } from '../../deadline';
 import { HonoreeGender, namesSomeone, ONE_TIME_PURPOSES, Purpose, purposeLabel, purposeTitle } from '../../purpose';
 import { isRamadanSeason, ramadanLastDay } from '../../ramadan';
-import { RoundSchedule, ruleText, scheduleFromParams } from '../../schedule';
+import { describeSchedule, FRIDAY, RoundSchedule, ruleText, scheduleFromParams } from '../../schedule';
 import { KHITMA_CYCLE_TYPE } from '../../entities/entities';
 import { KhitmaGroupService } from '../../khitma-group.service';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -68,6 +68,7 @@ export class CreateGroupComponent implements OnInit {
   template: 'ramadan-daily' | null = null;
   /** How the khitma repeats, when the link asks for it («ابدأ ختمة مثلها», start-like.ts); recurring khitmas only. */
   schedule: RoundSchedule | null = null;
+  private scheduleFromLink = false;
   /** From the first tap until the khitma is saved, which can be long after on a bad connection: one tap, one khitma. */
   creating = false;
   /** The deadline the form suggested for a Ramadan khitma (the last day of Ramadan), until the creator picks another. */
@@ -96,6 +97,7 @@ export class CreateGroupComponent implements OnInit {
       this.source = params['from'] || null;
       this.template = params['template'] === 'ramadan-daily' ? 'ramadan-daily' : null;
       this.schedule = scheduleFromParams(params);
+      this.scheduleFromLink = !!this.schedule;
       if (ONE_TIME_PURPOSES.includes(params['purpose'])) {
         this.purpose = params['purpose'];
         this.updateTitle();
@@ -162,8 +164,26 @@ export class CreateGroupComponent implements OnInit {
     return this.isRecurring && this.groupType === KHITMA_GROUP_TYPE.SEQUENTIAL ? this.schedule : null;
   }
 
+  /**
+   * A recurring khitma that shares out ajza can start each round by itself. Asked here, because few admins find the tool
+   * for it later; «أبدأ كل ختمة بنفسي» stays chosen until they choose. Not when a link has already said how it repeats.
+   */
+  get asksWhenNext(): boolean {
+    return this.isRecurring && this.groupType === KHITMA_GROUP_TYPE.SEQUENTIAL && !this.template && !this.scheduleFromLink;
+  }
+
+  startEvery(every: 'day' | 'week' | 'month' | null) {
+    const cycleType = KHITMA_CYCLE_TYPE.AUTO_BOOK;
+    this.schedule = every === null ? null : every === 'week' ? { every, weekday: FRIDAY, cycleType } : { every, cycleType };
+  }
+
+  /** What the choice means, in one sentence. */
+  get whenNextText(): string | null {
+    return this.schedule ? describeSchedule(this.schedule, this.common.translation, this.common.currentLanguage) : null;
+  }
+
   get scheduleLine(): string | null {
-    return this.template || !this.scheduleToSave ? null : ruleText(this.scheduleToSave, this.common.translation, this.common.currentLanguage);
+    return this.template || !this.scheduleFromLink || !this.scheduleToSave ? null : ruleText(this.scheduleToSave, this.common.translation, this.common.currentLanguage);
   }
 
   get namesSomeone(): boolean {

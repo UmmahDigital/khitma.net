@@ -63,7 +63,8 @@
     "freeAsk": "Hatmin tamamlanması için bu cüzleri okuyacak birilerini davet edin.",
     "helpMessage": "Hatmin tamamlanmasına yardım edin: “{title}” 🤍\n{count} hâlâ okuyanını bekliyor: {list}\nBağlantıdan bir cüz seçin:",
     "allBooked": "Tüm cüzler alındı; {count} hâlâ okunuyor",
-    "remind": "Okuyanlara WhatsApp’tan hatırlat"
+    "remind": "Okuyanlara WhatsApp’tan hatırlat",
+    "checkMessage": "Hatmin tamamlanmasına {count} kaldı 🤍\nCüzünü bitiren buradan adına dokunsun:"
   },
   "aqsa": {
     "currentPages": "Şu anki sayfalarınız",
@@ -82,6 +83,8 @@
   },
   "gInvite": {
     "message": "Davet mesajı (düzenleyebilirsiniz)",
+    "startYourself": "Kendinizden başlayın",
+    "takeJuz": "{juz}. cüzü ben okurum",
     "share": "Hatim grubuna katılma daveti",
     "go": "Hatim grubu sayfasına git"
   },
@@ -112,7 +115,9 @@
     "distr": "Önce üyeler katılır, sonra siz hatmi başlatırsınız ve mushafın sayfaları aralarında eşit olarak dağıtılır. Kalabalık gruplar için idealdir: 60 kişi katılırsa her biri yaklaşık on sayfa okur.",
     "distrNo": "Her üye farklı bir cüz okur; böylece grup Kur’an’ı birlikte baştan sona hatmeder.",
     "recurringNoDesc": "Vefat eden sevdiklerimiz (Allah rahmet eylesin) için ailece okunan hatimlere, taziye evlerine ve özel günlere uygundur.",
-    "noRepeat": "Tekrar yok"
+    "noRepeat": "Tekrar yok",
+    "whenNext": "Her yeni hatim ne zaman başlasın?",
+    "byMyself": "Her birini kendim başlatırım"
   },
   "gKhitma": {
     "header": "Mescid-i Aksa Ramazan hatmi",
@@ -165,6 +170,10 @@
     "backToKhitma": "Hatme dön",
     "release": "Bu cüzü bırak",
     "givenBack": "{juz}. cüz artık başkaları için boşta",
+    "markSeveral": "Birden fazla cüzü okundu işaretle",
+    "markChoose": "Okunan cüzleri seçin",
+    "markDone": "Okundu işaretle: {count}",
+    "marked": "Okundu işaretlendi: {count}",
     "select": "Boştaki cüzlerden birini seçin (kırmızı olanlar).",
     "allTitle": "Tüm cüzler alındı",
     "allRead": "Ama {juz}. cüzü okuyarak siz de sevaba ortak olabilirsiniz.",
@@ -240,7 +249,10 @@
     "isThisYou": "Daha önce katıldınız mı? Cüzünüzü geri almak için adınızı seçin:",
     "inApp": "Hatminizin bu telefonda kayıtlı kalması için bu bağlantıyı uygulamanın menüsünden tarayıcıda (Safari ya da Chrome) açın.",
     "name": "Adınız",
-    "join": "Hatme katıl"
+    "join": "Hatme katıl",
+    "checkTitle": "Cüzünüzü bitirdiniz mi?",
+    "checkText": "Okundu olarak işaretlemek için adınıza dokunun",
+    "checkNotHere": "Adım burada yok"
   },
   "home": {
     "archive": "Hatim arşivi",

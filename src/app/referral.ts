@@ -3,6 +3,8 @@
 // sharer sees what their invitations brought about. Counts only: no names, and never a "hasanat" number.
 
 export const REF_PARAM = 'r';
+/** On the reminder's link (/group/{id}?check=1): each reader taps her name there to say her juz is done. */
+export const CHECK_PARAM = 'check';
 export const REF_CODE_KEY = 'refCode';
 export const REFERRALS_KEY = 'referrals';
 /** Set once this phone has shared a link: only then is there an impact worth looking up. */
