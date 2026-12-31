@@ -464,6 +464,8 @@
     "bless": "¡Que Allah los bendiga!"
   },
   "network": {
-    "offline": "Estás sin conexión. Tus cambios se guardan y se enviarán cuando vuelvas a estar en línea."
+    "offline": "Estás sin conexión. Tus cambios se guardan y se enviarán cuando vuelvas a estar en línea.",
+    "cannotLoad": "No se pudo cargar. Revisa tu conexión a Internet e inténtalo de nuevo.",
+    "retry": "Reintentar"
   }
 }

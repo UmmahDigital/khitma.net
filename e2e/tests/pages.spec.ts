@@ -64,6 +64,22 @@ test.describe('page distribution group', () => {
     await expect.poll(async () => (await storedPages(groupId)).members['سارة'].done).toBe(true);
   });
 
+  test('a member who types her name again on another phone keeps her pages, and what she has read', async ({ page }) => {
+    const groupId = newGroupId('pages-again');
+    await createPagesGroup(groupId, {
+      author: ADMIN,
+      isStarted: true,
+      members: { [ADMIN]: { pages: [0, 301] }, 'سارة': { pages: [302, 603], isTaskDone: true } },
+    });
+
+    await openApp(page, `/group/${groupId}`);
+    await page.getByLabel('اسمك').fill('سارة');
+    await page.getByRole('button', { name: 'الانضمام للختمة' }).click();
+    await expect(page.getByText('السلام عليكم يا سارة')).toBeVisible();
+    await expect(page.locator('.page-num')).toHaveText(['303', '604']);
+    expect((await storedPages(groupId)).members['سارة']).toEqual({ done: true, pages: [302, 603] });
+  });
+
   test('someone who joins after the distribution is told the pages were already handed out', async ({ page }) => {
     const groupId = newGroupId('pages-late');
     await createPagesGroup(groupId, {

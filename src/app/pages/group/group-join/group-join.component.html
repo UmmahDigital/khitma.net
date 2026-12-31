@@ -4,9 +4,15 @@
   <p class="in-app-hint" [translate]="'gJoin.inApp'">لتبقى ختمتك محفوظة على هاتفك، افتح هذا الرابط في المتصفّح (Safari أو Chrome) من قائمة التطبيق.</p>
 }
 
+@if (!group && cannotLoad) {
+  <app-cannot-load></app-cannot-load>
+}
+
 @if (checking && !group) {
   <!-- The names are on their way: the form to join would only be in their place. -->
-  <app-loading aria-hidden="true"></app-loading>
+  @if (!cannotLoad) {
+    <app-loading aria-hidden="true"></app-loading>
+  }
 } @else if (stillReading.length) {
   <!-- From the reminder in the group's chat: each reader taps her name and confirms, with nothing to type or join. -->
   <mat-card appearance="outlined" class="check-off">

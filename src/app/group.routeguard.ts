@@ -2,7 +2,7 @@ import { Injectable } from "@angular/core";
 import { ActivatedRoute, ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree } from "@angular/router";
 import { Observable } from "rxjs";
 import { AlertService } from "./alert.service";
-import { KhitmaGroupService } from "./khitma-group.service";
+import { isUnreachable, KhitmaGroupService } from "./khitma-group.service";
 import { LocalDatabaseService } from "./local-database.service";
 import { CHECK_PARAM } from "./referral";
 import { CommonService } from "./service/common.service";
@@ -27,13 +27,19 @@ export class GroupJoinedGuard  {
             return this.router.createUrlTree(['group', groupId, target], check ? { queryParams: { [CHECK_PARAM]: 1 } } : {});
         }
 
-        this.groupsApi.setCurrentGroup(groupId).subscribe((group) => {
-
-            if (!this.groupsApi.isValidGroup(group)) {
-                this.alert.show(this.common.translation.khitma?.notFound);
-                this.router.navigate(['/']);
-                return;
-            }
+        this.groupsApi.setCurrentGroup(groupId).subscribe({
+            next: (group) => {
+                if (!this.groupsApi.isValidGroup(group)) {
+                    this.alert.show(this.common.translation.khitma?.notFound);
+                    this.router.navigate(['/']);
+                }
+            },
+            error: (error) => {
+                // Without a connection the page says so, and opens the khitma once there is one (`unreachable`).
+                if (!isUnreachable(error)) {
+                    throw error;
+                }
+            },
         });
 
         return true;

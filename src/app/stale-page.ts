@@ -80,7 +80,9 @@ export function reloadWhenBackAfterLong(
   });
 }
 
-const MISSING_FILE = /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed/i;
+// The last one is Safari's, when it gets the app's page in place of the file (Hosting answers any unknown path with it).
+const MISSING_FILE =
+  /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|is not a valid JavaScript MIME type/i;
 
 /** Whether an error says that a file loaded on demand (a page, a library) couldn't be loaded. */
 export function isMissingFileError(error: unknown): boolean {
@@ -96,16 +98,28 @@ const reloading = new WeakSet<Window>();
  * don't load offline either), and once a minute at most, so that a file really missing doesn't make it reload in a
  * loop. Resolves to whether it reloads.
  */
-export function reloadForMissingFile(
+export function reloadForMissingFile(win: Window, url?: string, clock?: ReloadClock): Promise<boolean> {
+  return reloadAtMostEvery(win, MISSING_FILE_RELOAD_KEY, MISSING_FILE_RELOAD_GAP_MS, url, clock);
+}
+
+interface ReloadClock {
+  now?: () => number;
+  answers?: () => Promise<boolean>;
+}
+
+/** The same for any reason, each with its own `key` (sessionStorage) and gap between two reloads. */
+export function reloadAtMostEvery(
   win: Window,
+  key: string,
+  gapMs: number,
   url?: string,
-  { now = () => Date.now(), answers = () => serverAnswers(win) } = {}
+  { now = () => Date.now(), answers = () => serverAnswers(win) }: ReloadClock = {}
 ): Promise<boolean> {
   if (reloading.has(win)) {
     return Promise.resolve(false);
   }
   try {
-    if (now() - (Number(win.sessionStorage.getItem(MISSING_FILE_RELOAD_KEY)) || 0) < MISSING_FILE_RELOAD_GAP_MS) {
+    if (now() - (Number(win.sessionStorage.getItem(key)) || 0) < gapMs) {
       return Promise.resolve(false);
     }
   } catch {
@@ -116,7 +130,7 @@ export function reloadForMissingFile(
   return answers().then((ok) => {
     if (ok) {
       try {
-        win.sessionStorage.setItem(MISSING_FILE_RELOAD_KEY, String(now()));
+        win.sessionStorage.setItem(key, String(now()));
         if (url) {
           win.location.assign(url);
         } else {

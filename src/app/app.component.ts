@@ -11,6 +11,7 @@ import { CommonService } from './service/common.service';
 import { SeoService } from './seo.service';
 import { PopMenuComponent } from './shared/pop-menu/pop-menu.component';
 import { isMissingFileError, reloadForMissingFile } from './stale-page';
+import { recoverFromStoppedDatabase } from './stopped-database';
 import { currentTheme, onPhoneThemeChange, setTheme } from './theme';
 
 
@@ -74,6 +75,9 @@ export class AppComponent {
       else if (event instanceof NavigationError && isMissingFileError(event.error)) {
         // A page opened before a release, going to a page of the app it hasn't loaded yet (stale-page.ts).
         reloadForMissingFile(window, event.url);
+      }
+      else if (event instanceof NavigationError) {
+        recoverFromStoppedDatabase(event.error, () => false, event.url);
       }
     });
 

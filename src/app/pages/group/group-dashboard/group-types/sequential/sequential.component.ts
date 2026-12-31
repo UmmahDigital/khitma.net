@@ -199,6 +199,16 @@ export class Group_Sequential_Component implements OnInit, OnChanges, OnDestroy 
     return null;
   }
 
+  /**
+   * Whether a juz changed while the admin was being asked about it: its reader finished it, or it is another reader's
+   * now. The answer was about what it was, so nothing is saved, and the grid shows what it is. (A round that ended
+   * meanwhile is told by saveJuz.)
+   */
+  private changedSince(juz: Juz, round: number): boolean {
+    const now = this.group.ajza[juz.index];
+    return this.round === round && (now.status !== juz.status || (now.owner || '') !== (juz.owner || ''));
+  }
+
   adminJuzUpdate(juz: Juz) {
 
     // The round on the screen when the admin tapped: a dialog stays open while a new round may start.
@@ -214,21 +224,22 @@ export class Group_Sequential_Component implements OnInit, OnChanges, OnDestroy 
         ageText: days === null ? null : bookingAgeText(days, this.common.translation, this.common.currentLanguage),
       };
       this.dialog
-        .open<JuzActionsComponent, JuzActionsData, JuzAction>(JuzActionsComponent, { data, maxWidth: '80vw', width: '320px' })
+        .open<JuzActionsComponent, JuzActionsData, JuzAction>(JuzActionsComponent, { data, maxWidth: '80vw', width: window.innerHeight > 420 ? '320px' : '560px' })
         .afterClosed()
         .subscribe((action) => {
+          if (!action || this.changedSince(juz, round)) {
+            return;
+          }
           if (action === 'done') {
             const completesKhitma = this.round === round && this.isLastJuz(juz.index);
             this.saveJuz(juz.index, juz.owner, JUZ_STATUS.DONE, round);
             if (completesKhitma) {
               this.$gaService.send('khitma_completed', { completed_by: 'admin' });
             }
-          } else if (action === 'release') {
+          } else {
             this.saveJuz(juz.index, '', JUZ_STATUS.IDLE, round);
           }
-          if (action) {
-            this.$gaService.send('admin_juz_update', { action });
-          }
+          this.$gaService.send('admin_juz_update', { action });
         });
     }
 
@@ -245,7 +256,7 @@ export class Group_Sequential_Component implements OnInit, OnChanges, OnDestroy 
 
       dialogRef.afterClosed().subscribe(dialogResult => {
 
-        if (dialogResult) {
+        if (dialogResult && !this.changedSince(juz, round)) {
           this.saveJuz(juz.index, "", JUZ_STATUS.IDLE, round);
           this.$gaService.send('admin_juz_update', { action: 'clear' });
         }
@@ -531,9 +542,13 @@ export class Group_Sequential_Component implements OnInit, OnChanges, OnDestroy 
       if (!confirmed) {
         return;
       }
-      stale.forEach((juz) => this.saveJuz(juz.index, '', JUZ_STATUS.IDLE, round));
-      this.$gaService.send('stale_bookings_released', { count: stale.length });
-      this.alert.show(fill(t.released || 'أُتيح {count} من جديد', { count }), 4000);
+      const stillStale = stale.filter((juz) => !this.changedSince(juz, round));
+      if (!stillStale.length) {
+        return;
+      }
+      this.alert.show(fill(t.released || 'أُتيح {count} من جديد', { count: ajzaCount(stillStale.length, this.common.currentLanguage) }), 4000);
+      stillStale.forEach((juz) => this.saveJuz(juz.index, '', JUZ_STATUS.IDLE, round));
+      this.$gaService.send('stale_bookings_released', { count: stillStale.length });
     });
   }
 

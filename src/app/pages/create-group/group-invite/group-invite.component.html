@@ -52,4 +52,6 @@
     <a mat-button class="block go-to-group" [routerLink]="['/group',group.id]"><span
     [translate]="'gInvite.go'">الانتقال لصفحة مجموعة الختمة</span></a>
   </div>
+} @else if (cannotLoad) {
+  <app-cannot-load></app-cannot-load>
 }

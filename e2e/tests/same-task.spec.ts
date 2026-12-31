@@ -122,3 +122,24 @@ test.describe('same-task group', () => {
     await expect.poll(async () => Object.keys((await storedGroup(groupId)).members)).toEqual([ADMIN]);
   });
 });
+
+// «د. سارة», «أ. محمد»: a name's dot was read as a path in the database, which split the name in two. Her task never
+// counted as done, and a name with a slash couldn't join at all.
+test.describe('names with a dot or other marks', () => {
+  test('join and count as they are written', async ({ browser }) => {
+    const groupId = newGroupId('same-marks');
+    await createSameTaskGroup(groupId, { author: ADMIN });
+    const names = ['د. سارة', 'أم أحمد/نور', 'هدى [٢]'];
+    for (const name of names) {
+      const page = await browser.newPage();
+      await openApp(page, `/group/${groupId}`);
+      await page.getByLabel('اسمك').fill(name);
+      await page.getByRole('button', { name: 'الانضمام للختمة' }).click();
+      await expect(page.getByText(`السلام عليكم يا ${name}`)).toBeVisible();
+      await page.locator('app-todo label.todo').click();
+      await expect.poll(async () => (await storedGroup(groupId)).members[name], name).toBe(true);
+      await page.context().close();
+    }
+    expect(Object.keys((await storedGroup(groupId)).members).sort()).toEqual([ADMIN, ...names].sort());
+  });
+});

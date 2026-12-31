@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { joinedGroups, openApp, readLocalStorage } from '../support/app';
+import { joinedGroups, openApp, OUTSIDE_RAMADAN, readLocalStorage } from '../support/app';
 import { createSequentialGroup, JUZ_STATUS, newGroupId } from '../support/fixtures';
 
 test.describe('home', () => {
@@ -104,4 +104,16 @@ test.describe('home', () => {
     const contentTop = await page.locator('#app-content').evaluate((el) => el.getBoundingClientRect().top);
     expect(toolbarBottom).toBe(contentTop);
   });
+});
+
+test('the home page lists the last ten khitmas joined, and «مجموعاتي» in the menu all of them', async ({ page }) => {
+  const ids = Array.from({ length: 12 }, (_, i) => newGroupId(`home-many-${i + 1}`));
+  await Promise.all(ids.map((id, i) => createSequentialGroup(id, { title: `ختمة رقم ${i + 1}`, author: 'أبو أحمد' })));
+  await openApp(page, '/', { storage: { groups: joinedGroups(Object.fromEntries(ids.map((id) => [id, 'سارة']))) }, now: OUTSIDE_RAMADAN });
+  const listed = (...numbers: number[]) => numbers.map((n) => new RegExp(`ختمة رقم ${n}(?!\\d)`));
+  await expect(page.locator('app-group-list-item')).toHaveText(listed(3, 4, 5, 6, 7, 8, 9, 10, 11, 12));
+
+  await page.getByRole('button', { name: 'القائمة' }).click();
+  await page.getByRole('link', { name: 'مجموعاتي' }).click();
+  await expect(page.locator('app-group-list-item')).toHaveText(listed(3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 2, 1));
 });

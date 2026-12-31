@@ -10,17 +10,7 @@ export class TranslateDirective {
   @Input() translate = '';
 
   constructor(private elementRef: ElementRef, public common: CommonService) {
-    this.waitUntilLoadingTranslation();
-  }
-
-  waitUntilLoadingTranslation() {
-    if (!this.common.translation.loaded) {
-      setTimeout(() => {
-        this.waitUntilLoadingTranslation()
-      }, 50);
-    } else {
-      this.replaceText();
-    }
+    common.whenLoaded.then(() => this.replaceText());
   }
 
   getNestedObject = (nestedObj, pathArr) => {

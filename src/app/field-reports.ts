@@ -2,7 +2,8 @@ import { ErrorHandler, Injectable } from '@angular/core';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { take } from 'rxjs/operators';
 import { GoogleAnalyticsService } from './analytics';
-import { recoverFromMissingFile } from './stale-page';
+import { isTyping, recoverFromMissingFile } from './stale-page';
+import { isBusy, recoverFromStoppedDatabase } from './stopped-database';
 
 // What goes wrong on people's phones, sent to analytics like any event (so without names or titles):
 // - `app_error`: an error the app didn't handle;
@@ -45,8 +46,13 @@ export class ReportingErrorHandler extends ErrorHandler {
   override handleError(error: unknown): void {
     super.handleError(error);
     this.report(error, 'angular');
-    // A file loaded on demand (the QR code's library…) that a release has replaced: the page loads again.
+    this.recover(error);
+  }
+
+  /** A file loaded on demand (the QR code's library…) that a release has replaced, or a database that has stopped: the page loads again. */
+  private recover(error: unknown): void {
     recoverFromMissingFile(error);
+    recoverFromStoppedDatabase(error, () => isBusy(window, isTyping(document)));
   }
 
   /** Errors outside Angular: in old browsers' polyfills, scripts, or promises nobody waited for. */
@@ -55,11 +61,12 @@ export class ReportingErrorHandler extends ErrorHandler {
       // Errors from other sites' scripts arrive as "Script error." with nothing to go on.
       if (event.error || (event.message && event.message !== 'Script error.')) {
         this.report(event.error ?? event.message, 'window');
+        this.recover(event.error ?? event.message);
       }
     });
     window.addEventListener('unhandledrejection', (event) => {
       this.report(event.reason, 'promise');
-      recoverFromMissingFile(event.reason, window);
+      this.recover(event.reason);
     });
   }
 
@@ -98,7 +105,9 @@ export function watchDialogs(dialog: MatDialog, analytics: GoogleAnalyticsServic
       .pipe(take(1))
       .subscribe(() => {
         const container = window.document.getElementById(ref.id);
-        const overflow = container ? offscreenBy(container, window.innerWidth, window.innerHeight) : 0;
+        // Someone who zoomed in sees part of the page, and moves over it: a dialog reaching outside that part is fine.
+        const zoomedIn = (window.visualViewport?.scale ?? 1) > 1.05;
+        const overflow = container && !zoomedIn ? offscreenBy(container, window.innerWidth, window.innerHeight) : 0;
         if (overflow > 1) {
           analytics.send('dialog_offscreen', {
             // The dialog's component, e.g. app-start-new-khitma: its title could hold a name.

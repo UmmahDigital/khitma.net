@@ -296,6 +296,29 @@ test.describe('screenshots of the current design', () => {
     await snap(page, 'group-check-off');
   });
 
+  test('when the server can’t be reached: a member’s khitma, and an invitation', async ({ browser }) => {
+    for (const [storage, screenshot] of [
+      [{ groups: joinedGroups({ 'visual-rotation': 'قارئة 9' }), lastRecievedNotificationId: '2' }, 'group-cannot-load'],
+      [{}, 'group-join-cannot-load'],
+    ] as const) {
+      const page = await browser.newPage();
+      await page.setViewportSize(PHONE);
+      await page.route(/localhost:8080/, (route) => route.abort());
+      await openApp(page, '/group/visual-rotation', { storage, freezeTime: true });
+      await expect(page.locator('app-cannot-load')).toBeVisible({ timeout: 20_000 });
+      await snap(page, screenshot);
+      await page.context().close();
+    }
+  });
+
+  test('popup: an admin’s choices for a juz, on a phone on its side', async ({ page }) => {
+    await page.setViewportSize({ width: 784, height: 300 });
+    await openAsMember(page, 'visual-rotation', ADMIN);
+    await page.locator('app-juz-grid .juz-button').nth(5).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await snap(page, 'popup-juz-actions-landscape');
+  });
+
   test('sequential group: admin changes a name in the list', async ({ page }) => {
     await page.setViewportSize(PHONE);
     await openAsMember(page, 'visual-family', ADMIN);

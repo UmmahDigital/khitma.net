@@ -1,0 +1,17 @@
+@use "src/variables" as *;
+
+:host {
+  display: block;
+  margin: 16px 0;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--tint);
+  text-align: center;
+
+  p {
+    margin: 0 0 12px !important;
+    color: var(--tint-text);
+    font-size: text(19px);
+    line-height: 1.4;
+  }
+}

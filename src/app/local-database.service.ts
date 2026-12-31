@@ -48,6 +48,16 @@ export class LocalDatabaseService {
       this._initMyGlobalKhitmaAjza();
     }
 
+    // iPhones often delete what a site stored while its page is still open, seconds into a first visit from a link: the
+    // next visit asked people who had just joined to join again. The page still knows, and saves it as they leave.
+    const keepGroups = () => {
+      if (localStorage.getItem('groups') === null && Object.keys(this.groups).length) {
+        this._save();
+      }
+    };
+    window.addEventListener('pagehide', keepGroups);
+    document.addEventListener('visibilitychange', keepGroups);
+
   }
 
   private _initPersonalKhitma() {
@@ -116,8 +126,10 @@ export class LocalDatabaseService {
     return this.groups[groupId].cycle;
   }
 
-  getMyGroups() {
-    return Object.keys(this.groups).sort(this._byDateSorter);
+  /** Every khitma joined on this phone: the last ten as they were joined, then the older ones, latest first. */
+  getMyGroups(): string[] {
+    const ids = Object.keys(this.groups);
+    return [...ids.slice(-10), ...ids.slice(0, -10).reverse()];
   }
 
   archiveGroup(group: KhitmaGroup) {

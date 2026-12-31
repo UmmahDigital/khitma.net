@@ -464,6 +464,8 @@
     "bless": "Semoga Allah memberkati anda semua!"
   },
   "network": {
-    "offline": "Anda di luar talian. Perubahan anda disimpan dan akan dihantar apabila anda kembali dalam talian."
+    "offline": "Anda di luar talian. Perubahan anda disimpan dan akan dihantar apabila anda kembali dalam talian.",
+    "cannotLoad": "Tidak dapat dimuatkan. Semak sambungan Internet anda dan cuba lagi.",
+    "retry": "Cuba lagi"
   }
 }

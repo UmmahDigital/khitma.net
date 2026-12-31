@@ -257,6 +257,14 @@ export class CreateGroupComponent implements OnInit {
     this.title = this.generatedTitle;
   }
 
+  get submitText(): string {
+    const t = this.common.translation.gCreate ?? {};
+    if (this.creating) {
+      return t.creating || 'جارٍ إنشاء الختمة…';
+    }
+    return this.isRecurring ? t.createA || 'إنشاء مجموعة الختمة' : t.createB || 'إنشاء الختمة الجماعيّة';
+  }
+
   createGroup() {
     if (this.creating) {
       return;

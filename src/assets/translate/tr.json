@@ -464,6 +464,8 @@
     "bless": "Allah hepinizden razı olsun!"
   },
   "network": {
-    "offline": "İnternet bağlantınız yok. Değişiklikleriniz kaydediliyor ve internet geri gelince gönderilecek."
+    "offline": "İnternet bağlantınız yok. Değişiklikleriniz kaydediliyor ve internet geri gelince gönderilecek.",
+    "cannotLoad": "Yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.",
+    "retry": "Tekrar dene"
   }
 }

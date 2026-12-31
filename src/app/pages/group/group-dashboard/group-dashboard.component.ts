@@ -220,6 +220,11 @@ export class GroupDashboardComponent implements OnInit, OnDestroy {
     this.sharing.share((this.common.translation.gDashboard?.invite + this.group.title), this.inviteMsg, 'invite', this.group.id);
   }
 
+  /** No connection, and no copy of the khitma on this phone. */
+  get cannotLoad(): boolean {
+    return this.groupsApi.unreachable();
+  }
+
   /** «السلام عليكم يا سارة،»: Arabic and Urdu end the greeting with their comma. */
   get greetingComma(): string {
     return arabicComma(this.common.currentLanguage) ? '،' : '';

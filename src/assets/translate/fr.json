@@ -464,6 +464,8 @@
     "bless": "Qu’Allah vous bénisse !"
   },
   "network": {
-    "offline": "Vous êtes hors ligne. Vos changements sont enregistrés et seront envoyés au retour de la connexion."
+    "offline": "Vous êtes hors ligne. Vos changements sont enregistrés et seront envoyés au retour de la connexion.",
+    "cannotLoad": "Impossible de charger. Vérifiez votre connexion Internet et réessayez.",
+    "retry": "Réessayer"
   }
 }

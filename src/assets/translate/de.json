@@ -464,6 +464,8 @@
     "bless": "Möge Allah euch segnen!"
   },
   "network": {
-    "offline": "Du bist offline. Deine Änderungen werden gespeichert und gesendet, sobald du wieder online bist."
+    "offline": "Du bist offline. Deine Änderungen werden gespeichert und gesendet, sobald du wieder online bist.",
+    "cannotLoad": "Das Laden hat nicht geklappt. Prüfe deine Internetverbindung und versuche es erneut.",
+    "retry": "Erneut versuchen"
   }
 }

@@ -21,4 +21,14 @@
     margin: 0 !important;
     width: 100%;
   }
+
+  // A phone on its side: side by side, in a dialog that is wider then (sequential.component.ts).
+  @media (max-height: 420px) {
+    flex-flow: row wrap;
+
+    button {
+      flex: 1 1 auto;
+      width: auto;
+    }
+  }
 }

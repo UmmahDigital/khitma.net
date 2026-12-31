@@ -64,6 +64,11 @@ export class GroupJoinComponent implements OnInit {
     return namesIn(this.group);
   }
 
+  /** No connection, and no copy of the khitma on this phone. */
+  get cannotLoad(): boolean {
+    return this.groupsApi.unreachable();
+  }
+
   /** Opened from the reminder's link (?check=1), until she says her name isn't there. */
   get checking(): boolean {
     return !this.notListed && this.route.snapshot.queryParamMap.has(CHECK_PARAM);

@@ -124,6 +124,14 @@
       </section>
     }
 
+    @if (!isInitiated) {
+      <!-- Its name, the member's and the ajza come together: before, the page opened as «السلام عليكم يا ،» and nothing. -->
+      @if (cannotLoad) {
+        <app-cannot-load></app-cannot-load>
+      } @else {
+        <app-loading class="group-loading" aria-hidden="true"></app-loading>
+      }
+    } @else {
     <section class="block user-msg">
       <span>
         <strong
@@ -132,6 +140,7 @@
           >{{ greetingComma }}
         </span>
       </section>
+    }
 
       @if (group) {
         <section class="group-container">

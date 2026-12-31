@@ -1,7 +1,7 @@
 <section>
   <header>
 
-    {{isRecurring ? common.translation.gCreate?.recurringYes : common.translation.gCreate?.recurringNo}}
+    {{ isRecurring ? common.translation.gCreate?.recurringYes || 'مجموعة ختمة دوريّة' : common.translation.gCreate?.recurringNo || 'ختمة جماعيّة لمرّة واحدة' }}
 
 
   </header>
@@ -204,7 +204,7 @@
 
     <button type="submit" class="block large action-btn" mat-raised-button [class.busy]="creating" [attr.aria-busy]="creating"
       color="{{createGroupForm.form.valid ? 'accent' : ''}}" [disabled]="!createGroupForm.form.valid">
-      {{ creating ? common.translation.gCreate?.creating : isRecurring ? common.translation.gCreate?.createA : common.translation.gCreate?.createB }}
+      {{ submitText }}
     </button>
 
   </form>

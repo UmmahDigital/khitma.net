@@ -464,6 +464,8 @@
     "bless": "Semoga Allah memberkahi Anda semua!"
   },
   "network": {
-    "offline": "Tidak ada koneksi internet. Perubahan Anda tetap tersimpan dan akan dikirim saat koneksi kembali."
+    "offline": "Tidak ada koneksi internet. Perubahan Anda tetap tersimpan dan akan dikirim saat koneksi kembali.",
+    "cannotLoad": "Gagal memuat. Periksa koneksi internet Anda, lalu coba lagi.",
+    "retry": "Coba lagi"
   }
 }

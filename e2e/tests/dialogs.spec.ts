@@ -44,3 +44,19 @@ test('a question’s first answer looks pressed only for someone using a keyboar
   await expect(notYet).toBeFocused();
   await expect.poll(async () => Number(await shade())).toBeGreaterThan(0);
 });
+
+test('on a phone on its side, a juz’s choices can all be reached', async ({ page }) => {
+  // As reported from a phone: 784x247 under the browser's bars.
+  await page.setViewportSize({ width: 784, height: 247 });
+  const groupId = newGroupId('dialog-landscape');
+  await createSequentialGroup(groupId, { author: ADMIN, assigned: { 5: { owner: 'سارة', status: JUZ_STATUS.BOOKED } } });
+  await openApp(page, `/group/${groupId}`, { storage: { groups: joinedGroups({ [groupId]: ADMIN }) } });
+  await page.locator('app-juz-grid .juz-button').nth(4).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  for (const name of ['تمّت قراءته', 'إتاحته لقارئ آخر', 'إلغاء']) {
+    const box = (await dialog.getByRole('button', { name }).boundingBox())!;
+    expect(box.y, name).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height, name).toBeLessThanOrEqual(247);
+  }
+});

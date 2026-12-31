@@ -33,6 +33,8 @@ export class GroupInviteComponent implements OnInit, OnDestroy {
   choosingJuz = false;
   /** The juz the organiser took here. */
   takenJuz: number | null = null;
+  /** No connection, and no copy of the khitma on this phone. */
+  cannotLoad = false;
   private username: string | null = null;
   private watching = new Subscription();
 
@@ -56,9 +58,13 @@ export class GroupInviteComponent implements OnInit, OnDestroy {
     this.route.params.subscribe((params: Params): void => {
       const groupId = params.groupId;
 
-      this.groupsApi
-        .getGroupDetailsOnce(groupId)
-        .subscribe((group: KhitmaGroup) => {
+      this.watching.add(this.groupsApi
+        .getGroups([groupId])
+        .subscribe(([group]) => {
+          this.cannotLoad = !group;
+          if (!group) {
+            return;
+          }
           this.group = group;
 
           this.inviteLink = this.referral.groupUrl(this.group.id);
@@ -66,7 +72,7 @@ export class GroupInviteComponent implements OnInit, OnDestroy {
           this.inviteMsg = inviteMessage(this.common.translation, this.group.title, this.inviteLink);
 
           this.offerJuz(groupId);
-        });
+        }));
     });
   }
 
@@ -81,7 +87,8 @@ export class GroupInviteComponent implements OnInit, OnDestroy {
     }
     this.username = this.localDB.getUsername(groupId);
     this.watching.add(this.groupsApi.getCurrentGroup().subscribe((group: any) => (this.ajza = group.id === groupId ? group.ajza : [])));
-    this.groupsApi.setCurrentGroup(groupId);
+    // The page already has the khitma: this only follows its changes.
+    this.groupsApi.setCurrentGroup(groupId).subscribe({ error: () => {} });
   }
 
   /** The first free juz; null when they have one already, or none is free. */

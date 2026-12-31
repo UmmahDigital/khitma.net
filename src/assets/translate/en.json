@@ -464,6 +464,8 @@
     "bless": "May Allah bless you!"
   },
   "network": {
-    "offline": "You’re offline. Your changes are saved and sent when you’re back online."
+    "offline": "You’re offline. Your changes are saved and sent when you’re back online.",
+    "cannotLoad": "Couldn’t load this. Check your internet connection and try again.",
+    "retry": "Try again"
   }
 }

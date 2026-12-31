@@ -90,6 +90,23 @@ test.describe('joining a group from an invite link', () => {
     await expect.poll(async () => (await getDoc(`groups/${groupId}`))!.ajza['4']).toMatchObject({ owner: 'سارة', status: 1 });
   });
 
+  test('someone who has just joined is still known on the next visit, even when the browser deletes the site’s data', async ({ page, context }) => {
+    const groupId = newGroupId('join-forgotten');
+    await createSequentialGroup(groupId, { title: 'ختمة العائلة', author: 'أبو أحمد' });
+    await openApp(page, `/group/${groupId}`);
+    await page.getByLabel('اسمك').fill('سارة');
+    await page.getByRole('button', { name: 'الانضمام للختمة' }).click();
+    await expect(page.getByText('السلام عليكم يا سارة')).toBeVisible();
+
+    const devtools = await context.newCDPSession(page);
+    await devtools.send('Storage.clearDataForOrigin', { origin: new URL(page.url()).origin, storageTypes: 'all' });
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('groups'))).toBeNull();
+
+    await page.goto('/about');
+    await page.goto(`/group/${groupId}`);
+    await expect(page.getByText('السلام عليكم يا سارة')).toBeVisible();
+  });
+
   test('an unknown group link explains and returns home', async ({ page }) => {
     await openApp(page, '/group/this-group-does-not-exist');
 

@@ -13,6 +13,9 @@
   @if (groups) {
     <div>
       <app-group-list [groups]="groups" (onAction)="archiveGroup($event)"></app-group-list>
+      @if (cannotLoad) {
+        <app-cannot-load></app-cannot-load>
+      }
     </div>
   } @else {
     <span [translate]="'me.no'"></span>
