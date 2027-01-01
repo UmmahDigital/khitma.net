@@ -3,10 +3,12 @@ import { analyticsEvents, joinedGroups, openApp, openedUrls, whatsappText } from
 import { getDoc } from '../support/firestore';
 import { createSequentialGroup, newGroupId } from '../support/fixtures';
 
-// A deadline from the start, for one-time khitmas: groups with one finish far more often. A recurring khitma has no
-// single end date, so it isn't asked. The clock is frozen on Sunday 1 March 2026.
+// A deadline for one-time khitmas, among the form's other options: khitmas with one finished no more often. A recurring
+// khitma has no single end date, so it isn't asked. The clock is frozen on Sunday 1 March 2026.
 
 const ADMIN = 'أبو أحمد';
+
+const otherOptions = (page: Page) => page.getByRole('button', { name: 'خيارات أخرى' }).click();
 
 async function createGroup(page: Page, choose: () => Promise<void>) {
   await openApp(page, '/new?type=onetime', { freezeTime: true });
@@ -20,7 +22,10 @@ async function createGroup(page: Page, choose: () => Promise<void>) {
 
 test.describe('deadline', () => {
   test('choosing Friday sets the date, and the group page counts down to it', async ({ page }) => {
-    const groupId = await createGroup(page, () => page.getByRole('button', { name: 'الجمعة', exact: true }).click());
+    const groupId = await createGroup(page, async () => {
+      await otherOptions(page);
+      await page.getByRole('button', { name: 'الجمعة', exact: true }).click();
+    });
     expect(await getDoc(`groups/${groupId}`)).toMatchObject({ targetAt: '2026-03-06', targetDate: 'الجمعة 6/3/2026' });
 
     await page.getByRole('link', { name: 'الانتقال لصفحة مجموعة الختمة' }).click();
@@ -33,6 +38,7 @@ test.describe('deadline', () => {
 
   test('another date can be picked', async ({ page }) => {
     const groupId = await createGroup(page, async () => {
+      await otherOptions(page);
       await page.getByRole('button', { name: 'أو اختر تاريخًا آخر' }).click();
       await page.getByLabel('تاريخ إتمام الختمة').fill('2026-03-15');
     });
@@ -49,9 +55,13 @@ test.describe('deadline', () => {
   test('only one-time khitmas are asked for a deadline', async ({ page }) => {
     const question = page.getByRole('heading', { name: 'متى تريدون إتمام الختمة؟' });
     await openApp(page, '/new?type=onetime', { freezeTime: true });
+    await expect(page.getByLabel('عنوان الختمة')).toBeVisible();
+    await expect(question).toHaveCount(0);
+    await otherOptions(page);
     await expect(question).toBeVisible();
     await page.goto('/new?type=recurring');
-    await expect(page.getByLabel('عنوان الختمة')).toBeVisible();
+    await otherOptions(page);
+    await expect(page.getByRole('heading', { name: 'نوع الختمة الدوريّة' })).toBeVisible();
     await expect(question).toHaveCount(0);
   });
 
@@ -59,6 +69,7 @@ test.describe('deadline', () => {
     const question = page.getByRole('heading', { name: 'متى تريدون إتمام الختمة؟' });
     await openApp(page, '/new', { freezeTime: true });
     await page.getByRole('radio', { name: 'ختمة لمرّة واحدة' }).click();
+    await otherOptions(page);
     await page.getByRole('button', { name: 'أسبوع', exact: true }).click();
     await page.getByRole('radio', { name: 'ختمة دوريّة' }).click();
     await expect(question).toHaveCount(0);

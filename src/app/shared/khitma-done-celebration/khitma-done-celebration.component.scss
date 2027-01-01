@@ -1,5 +1,35 @@
 @use "src/variables" as *;
 
+.calm {
+  padding: 4px 0 16px;
+  text-align: center;
+
+  svg {
+    width: 52px;
+    height: 52px;
+  }
+
+  circle {
+    fill: var(--primary);
+  }
+
+  path {
+    fill: none;
+    stroke: var(--surface);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  h2 {
+    margin: 8px 0 0;
+    font-size: text(32px);
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--tint-text);
+  }
+}
+
 .gift-container {
   font-size: text(20px);
   transition: 1s;

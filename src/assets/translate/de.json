@@ -63,7 +63,8 @@
     "freeAsk": "Lade jemanden ein, sie zu lesen, damit die Khitma vollendet wird.",
     "helpMessage": "Helft uns, die Khitma „{title}“ zu vollenden 🤍\n{count} ohne Leser: {list}\nWählt einen Juz über den Link:",
     "allBooked": "Alle Juz sind vergeben; {count} werden noch gelesen",
-    "remind": "Leser per WhatsApp erinnern"
+    "remind": "Leser per WhatsApp erinnern",
+    "checkMessage": "Noch {count} bis zur vollständigen Khitma 🤍\nDeinen fertig gelesen? Tippe hier auf deinen Namen:"
   },
   "aqsa": {
     "currentPages": "Deine aktuellen Seiten",
@@ -82,6 +83,8 @@
   },
   "gInvite": {
     "message": "Einladungsnachricht (du kannst sie bearbeiten)",
+    "startYourself": "Fang selbst an",
+    "takeJuz": "Ich lese Juz {juz}",
     "share": "Einladung zur Khitma-Gruppe",
     "go": "Zur Seite der Khitma-Gruppe"
   },
@@ -112,7 +115,9 @@
     "distr": "Zuerst treten die Mitglieder bei, dann startest du die Khitma und die Seiten des Mushaf werden gleichmäßig unter ihnen aufgeteilt. Ideal für große Gruppen: Bei 60 Personen liest jede etwa zehn Seiten.",
     "distrNo": "Jedes Mitglied liest einen anderen Juz, sodass die Gruppe gemeinsam den ganzen Koran vollendet.",
     "recurringNoDesc": "Für Familien-Khitmas für Verstorbene (möge Allah sich ihrer erbarmen), in Trauerhäusern und zu besonderen Anlässen.",
-    "noRepeat": "Nicht wiederholen"
+    "noRepeat": "Nicht wiederholen",
+    "whenNext": "Wann beginnt jede neue Khitma?",
+    "byMyself": "Ich beginne jede selbst"
   },
   "gKhitma": {
     "header": "Ramadan-Khitma der Al-Aqsa-Moschee",
@@ -160,7 +165,15 @@
     "startFailed": "Die nächste Khitma konnte nicht beginnen. Prüfe deine Internetverbindung und versuche es erneut.",
     "doaa": "Das Khitma-Bittgebet teilen (auf Arabisch)",
     "finished": "Fertig gelesen: Juz",
+    "finishedJuz": "Du hast Juz {juz} gelesen. Möge Allah es von dir annehmen",
+    "finishedAll": "Du hast deine Juz gelesen. Möge Allah es von dir annehmen",
+    "backToKhitma": "Zurück zur Khitma",
     "release": "Juz abgeben",
+    "givenBack": "Juz {juz} ist jetzt für andere frei",
+    "markSeveral": "Mehrere als gelesen markieren",
+    "markChoose": "Wähle die gelesenen Juz",
+    "markDone": "{count} als gelesen markieren",
+    "marked": "{count} als gelesen markiert",
     "select": "Wähle einen freien Juz (rot markiert).",
     "allTitle": "Alle Juz sind vergeben",
     "allRead": "Aber du kannst am Lohn teilhaben, indem du Juz {juz} liest.",
@@ -177,6 +190,9 @@
     "roundMoved": "Eine neue Khitma hat begonnen, daher wurde die Änderung an Juz {juz} nicht gespeichert.",
     "roundMovedMine": "Eine neue Khitma hat begonnen, daher wurde die Änderung an Juz {juz} nicht gespeichert. Dein Juz darin ist {mine}.",
     "isThisYourName": "Steht dein Name so in der Khitma?",
+    "noJuzTitle": "In dieser Khitma gibt es keinen Juz unter dem Namen „{name}“",
+    "noJuzText": "Vielleicht ist dein Name anders geschrieben.",
+    "noJuzButton": "Namen aus der Liste wählen",
     "undo": "Rückgängig",
     "undoTitle": "Zur vorherigen Khitma zurück?",
     "undoText": "Namen und Häkchen werden wieder so wie vor dem Beginn dieser Khitma.",
@@ -225,13 +241,18 @@
     "shareLink": "Gruppenlink teilen",
     "leave": "Gruppe verlassen",
     "stay": "Bleiben",
-    "tools": "Admin-Werkzeuge"
+    "tools": "Admin-Werkzeuge",
+    "options": "Gruppenoptionen",
+    "progress": "Fortschritt der Khitma"
   },
   "gJoin": {
     "isThisYou": "Schon dabei? Wähle deinen Namen, um deinen Juz zurückzubekommen:",
     "inApp": "Damit deine Khitma auf diesem Handy gespeichert bleibt, öffne den Link über das Menü der App im Browser (Safari oder Chrome).",
     "name": "Dein Name",
-    "join": "Der Khitma beitreten"
+    "join": "Der Khitma beitreten",
+    "checkTitle": "Deinen Juz fertig gelesen?",
+    "checkText": "Tippe auf deinen Namen, um ihn als gelesen zu markieren",
+    "checkNotHere": "Mein Name ist nicht dabei"
   },
   "home": {
     "archive": "Khitma-Archiv",
@@ -400,6 +421,7 @@
     "select": "Tippe, um diesen Juz zu wählen",
     "responsible": "Für den Admin der Gruppe:",
     "intro": "Tippe auf einen Namen, um ihn zu ändern, gib den Namen eines anderen oder neuen Mitglieds ein und tippe dann auf Speichern.",
+    "nameField": "Name des Lesers von Juz {n}",
     "a11yFree": "Juz {n}, frei",
     "a11yBooked": "Juz {n}, gebucht von {name}",
     "a11yBookedNoName": "Juz {n}, gebucht",
@@ -442,6 +464,8 @@
     "bless": "Möge Allah euch segnen!"
   },
   "network": {
-    "offline": "Du bist offline. Deine Änderungen werden gespeichert und gesendet, sobald du wieder online bist."
+    "offline": "Du bist offline. Deine Änderungen werden gespeichert und gesendet, sobald du wieder online bist.",
+    "cannotLoad": "Das Laden hat nicht geklappt. Prüfe deine Internetverbindung und versuche es erneut.",
+    "retry": "Erneut versuchen"
   }
 }

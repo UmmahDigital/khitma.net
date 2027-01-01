@@ -1,7 +1,7 @@
 <section>
   <header>
 
-    {{isRecurring ? common.translation.gCreate?.recurringYes : common.translation.gCreate?.recurringNo}}
+    {{ isRecurring ? common.translation.gCreate?.recurringYes || 'مجموعة ختمة دوريّة' : common.translation.gCreate?.recurringNo || 'ختمة جماعيّة لمرّة واحدة' }}
 
 
   </header>
@@ -89,8 +89,26 @@
       <textarea rows="4" matInput [(ngModel)]="description" name="description"></textarea>
     </mat-form-field>
 
-    <!-- One-time khitmas only: a recurring khitma goes round after round, with no single end date. -->
-    @if (!isRecurring) {
+    @if (asksWhenNext) {
+      <div class="deadline-choice">
+        <h2 [translate]="'gCreate.whenNext'">متى تبدأ كل ختمة جديدة؟</h2>
+        <div class="choice-chips" role="group">
+          <button type="button" class="choice-chip" [class.selected]="schedule?.every === 'day'" [attr.aria-pressed]="schedule?.every === 'day'"
+            (click)="startEvery('day')"><span [translate]="'schedule.day'">كل يوم</span></button>
+          <button type="button" class="choice-chip" [class.selected]="schedule?.every === 'week'" [attr.aria-pressed]="schedule?.every === 'week'"
+            (click)="startEvery('week')"><span [translate]="'repeat.weekly'">كل جمعة</span></button>
+          <button type="button" class="choice-chip" [class.selected]="schedule?.every === 'month'" [attr.aria-pressed]="schedule?.every === 'month'"
+            (click)="startEvery('month')"><span [translate]="'schedule.month'">أوّل كل شهر</span></button>
+          <button type="button" class="choice-chip" [class.selected]="!schedule" [attr.aria-pressed]="!schedule"
+            (click)="startEvery(null)"><span [translate]="'gCreate.byMyself'">أبدأ كل ختمة بنفسي</span></button>
+        </div>
+        @if (whenNextText) {
+          <p class="when-next">{{ whenNextText }}</p>
+        }
+      </div>
+    }
+
+    @if (asksDeadline) {
       <div class="deadline-choice">
         <h2 [translate]="'deadline.question'">متى تريدون إتمام الختمة؟</h2>
         <!-- Chips, like the purpose above: they wrap on narrow phones, where a row of four toggles was cut off. -->
@@ -116,8 +134,6 @@
         }
       </div>
     }
-
-
 
     @if (showTypes) {
       @if (isRecurring) {
@@ -188,7 +204,7 @@
 
     <button type="submit" class="block large action-btn" mat-raised-button [class.busy]="creating" [attr.aria-busy]="creating"
       color="{{createGroupForm.form.valid ? 'accent' : ''}}" [disabled]="!createGroupForm.form.valid">
-      {{ creating ? common.translation.gCreate?.creating : isRecurring ? common.translation.gCreate?.createA : common.translation.gCreate?.createB }}
+      {{ submitText }}
     </button>
 
   </form>

@@ -176,6 +176,7 @@ describe('stale page: a missing file', () => {
     expect(isMissingFileError(new TypeError('Failed to fetch dynamically imported module: https://khitma.net/chunk-AB12.js'))).toBeTrue();
     expect(isMissingFileError(new TypeError('error loading dynamically imported module: https://khitma.net/chunk-AB12.js'))).toBeTrue();
     expect(isMissingFileError(new TypeError('Importing a module script failed.'))).toBeTrue();
+    expect(isMissingFileError(new TypeError("'text/html' is not a valid JavaScript MIME type."))).toBeTrue();
     expect(isMissingFileError(new TypeError('Cannot read properties of undefined'))).toBeFalse();
     expect(isMissingFileError(null)).toBeFalse();
     expect(isMissingFileError(undefined)).toBeFalse();

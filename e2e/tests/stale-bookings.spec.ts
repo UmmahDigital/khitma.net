@@ -28,6 +28,8 @@ test.describe('stale bookings', () => {
       assigned: {
         5: { owner: 'سارة', status: BOOKED, updatedAt: daysAgo(9) },
         9: { owner: 'خالد', status: BOOKED, updatedAt: daysAgo(0) },
+        10: { owner: 'هدى', status: BOOKED, updatedAt: daysAgo(2) },
+        11: { owner: 'مريم', status: BOOKED, updatedAt: daysAgo(3) },
         12: { owner: 'ليلى', status: BOOKED },
       },
     });
@@ -35,8 +37,11 @@ test.describe('stale bookings', () => {
     await openAsAdmin(page, groupId);
     const rows = page.locator('app-juz-list app-juz');
     await expect(rows.nth(4)).toContainText('محجوز منذ 9 أيام');
-    await expect(rows.nth(8)).toContainText('حُجز اليوم');
-    await expect(rows.nth(11).locator('.booking-age')).toHaveCount(0);
+    // From the third day: «حُجز اليوم» under every name said nothing.
+    await expect(rows.nth(10)).toContainText('محجوز منذ 3 أيام');
+    for (const recentOrUnknown of [8, 9, 11]) {
+      await expect(rows.nth(recentOrUnknown).locator('.booking-age')).toHaveCount(0);
+    }
 
     // Tapping the juz shows the same, before the admin decides.
     await page.locator('app-juz-grid app-juz-toggle').nth(4).click();

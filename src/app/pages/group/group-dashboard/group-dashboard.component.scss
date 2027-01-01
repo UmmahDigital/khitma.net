@@ -9,6 +9,20 @@
   height: 64px;
 }
 
+// Most often the khitma is there at once, from the phone's copy: the sign shows only when it isn't.
+.group-loading {
+  display: block;
+  margin-top: 48px;
+  opacity: 0;
+  animation: group-loading-in 200ms ease-out 600ms forwards;
+}
+
+@keyframes group-loading-in {
+  to {
+    opacity: 1;
+  }
+}
+
 .dashboard-header {
   margin: -32px -32px 0;
   padding: 16px;
@@ -47,10 +61,6 @@
   width: 72%;
   margin: 4px auto 6px;
   color: rgba(255, 255, 255, 0.9);
-}
-
-.space {
-  height: 48px;
 }
 
 // The names-list toggle uses the app's green instead of the theme's pink.
@@ -115,6 +125,16 @@
   @media (min-width: 960px) {
     right: calc(33.5% + 102px);
   }
+}
+
+// The light and dark button makes room for it: it was underneath, so a tap on the moon opened this menu.
+.has-group-menu .theme-toggle.mat-mdc-icon-button {
+  margin-left: 32px;
+}
+
+.has-group-menu.ltr .theme-toggle.mat-mdc-icon-button {
+  margin-left: 0;
+  margin-right: 32px;
 }
 
 mat-panel-title {

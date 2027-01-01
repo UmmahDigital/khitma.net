@@ -63,7 +63,8 @@
     "freeAsk": "Ajak orang lain membacanya agar khataman ini selesai.",
     "helpMessage": "Bantu kami menyelesaikan khataman “{title}” 🤍\n{count} belum ada pembacanya: {list}\nPilih satu juz melalui tautan ini:",
     "allBooked": "Semua juz sudah diambil, {count} sedang dibaca",
-    "remind": "Ingatkan pembaca lewat WhatsApp"
+    "remind": "Ingatkan pembaca lewat WhatsApp",
+    "checkMessage": "Tinggal {count} lagi untuk menyelesaikan khataman 🤍\nSudah selesai membaca bagian Anda? Ketuk nama Anda di sini:"
   },
   "aqsa": {
     "currentPages": "Halaman Anda saat ini",
@@ -82,6 +83,8 @@
   },
   "gInvite": {
     "message": "Pesan undangan (bisa Anda ubah)",
+    "startYourself": "Mulai dari Anda",
+    "takeJuz": "Saya baca juz {juz}",
     "share": "Undangan bergabung ke grup khataman",
     "go": "Buka halaman grup khataman"
   },
@@ -112,7 +115,9 @@
     "distr": "Anggota bergabung lebih dulu, lalu Anda memulai khataman dan halaman-halaman mushaf dibagi rata kepada mereka. Cocok untuk grup besar: dengan 60 orang, masing-masing membaca sekitar sepuluh halaman.",
     "distrNo": "Setiap anggota membaca juz yang berbeda, sehingga bersama-sama grup mengkhatamkan seluruh Al-Qur'an.",
     "recurringNoDesc": "Untuk khataman keluarga bagi orang-orang tercinta yang telah wafat (semoga Allah merahmati mereka), di rumah duka, dan pada acara-acara khusus.",
-    "noRepeat": "Jangan diulang"
+    "noRepeat": "Jangan diulang",
+    "whenNext": "Kapan setiap khataman baru dimulai?",
+    "byMyself": "Saya mulai sendiri"
   },
   "gKhitma": {
     "header": "Khataman Ramadan Masjid Al-Aqsa",
@@ -160,7 +165,15 @@
     "startFailed": "Gagal memulai khataman berikutnya. Periksa koneksi internet Anda, lalu coba lagi.",
     "doaa": "Bagikan doa khatam Al-Qur'an (dalam bahasa Arab)",
     "finished": "Selesai membaca juz",
+    "finishedJuz": "Juz {juz} sudah selesai Anda baca. Semoga Allah menerimanya",
+    "finishedAll": "Semua juz Anda sudah selesai dibaca. Semoga Allah menerimanya",
+    "backToKhitma": "Kembali ke khataman",
     "release": "Lepaskan juz ini",
+    "givenBack": "Juz {juz} kini tersedia untuk orang lain",
+    "markSeveral": "Tandai beberapa juz selesai",
+    "markChoose": "Pilih juz yang sudah dibaca",
+    "markDone": "Tandai {count} selesai",
+    "marked": "{count} ditandai selesai",
     "select": "Pilih juz mana pun yang tersedia (berwarna merah).",
     "allTitle": "Semua juz sudah diambil",
     "allRead": "Namun, Anda tetap bisa ikut meraih pahala dengan membaca juz {juz}.",
@@ -177,6 +190,9 @@
     "roundMoved": "Khataman baru sudah dimulai, jadi perubahan pada juz {juz} tidak disimpan.",
     "roundMovedMine": "Khataman baru sudah dimulai, jadi perubahan pada juz {juz} tidak disimpan. Juz Anda di khataman ini: {mine}.",
     "isThisYourName": "Apakah nama Anda tertulis seperti ini di khataman?",
+    "noJuzTitle": "Tidak ada juz atas nama “{name}” di khataman ini",
+    "noJuzText": "Mungkin nama Anda ditulis dengan cara lain.",
+    "noJuzButton": "Pilih nama Anda dari daftar",
     "undo": "Urungkan",
     "undoTitle": "Kembali ke khataman sebelumnya?",
     "undoText": "Nama dan tanda ✓ kembali seperti sebelum khataman ini dimulai.",
@@ -225,13 +241,18 @@
     "shareLink": "Bagikan tautan grup",
     "leave": "Keluar dari grup",
     "stay": "Tetap di grup",
-    "tools": "Menu admin grup"
+    "tools": "Menu admin grup",
+    "options": "Opsi grup",
+    "progress": "Kemajuan khataman"
   },
   "gJoin": {
     "isThisYou": "Pernah bergabung? Pilih nama Anda untuk mendapatkan kembali juz Anda:",
     "inApp": "Agar khataman Anda tersimpan di ponsel ini, buka tautan ini di browser (Safari atau Chrome) melalui menu aplikasi.",
     "name": "Nama Anda",
-    "join": "Ikut khataman"
+    "join": "Ikut khataman",
+    "checkTitle": "Sudah selesai membaca juz Anda?",
+    "checkText": "Ketuk nama Anda untuk menandainya selesai",
+    "checkNotHere": "Nama saya tidak ada di sini"
   },
   "home": {
     "archive": "Arsip khataman",
@@ -400,6 +421,7 @@
     "select": "Ketuk untuk memilih juz ini",
     "responsible": "Untuk admin grup:",
     "intro": "Ketuk nama untuk mengubahnya, ketik nama anggota lain atau anggota baru, lalu tekan simpan.",
+    "nameField": "Nama pembaca juz {n}",
     "a11yFree": "Juz {n}, tersedia",
     "a11yBooked": "Juz {n}, diambil oleh {name}",
     "a11yBookedNoName": "Juz {n}, sudah diambil",
@@ -442,6 +464,8 @@
     "bless": "Semoga Allah memberkahi Anda semua!"
   },
   "network": {
-    "offline": "Tidak ada koneksi internet. Perubahan Anda tetap tersimpan dan akan dikirim saat koneksi kembali."
+    "offline": "Tidak ada koneksi internet. Perubahan Anda tetap tersimpan dan akan dikirim saat koneksi kembali.",
+    "cannotLoad": "Gagal memuat. Periksa koneksi internet Anda, lalu coba lagi.",
+    "retry": "Coba lagi"
   }
 }

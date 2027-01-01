@@ -25,6 +25,25 @@
     outline: none;
   }
 
+  // Not among what can be chosen now.
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  // Pressed: the circle gives a little.
+  .juz-toggle {
+    transition: transform 120ms ease-out;
+  }
+
+  &:active .juz-toggle {
+    transform: scale(0.9);
+  }
+
+  &:active .juz-toggle.my-juz {
+    transform: scale(1.18);
+  }
+
   // A ring around the circle while the keyboard is on it.
   &:focus-visible .juz-toggle {
     box-shadow: 0 0 0 3px var(--page-bg), 0 0 0 6px var(--primary);

@@ -39,6 +39,20 @@ test.describe('starting a khitma of your own', () => {
     ]);
   });
 
+  test('a memorial khitma completes with a quiet heading; the others with their gift', async ({ browser }) => {
+    const assigned = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [i + 1, { owner: 'خالد', status: DONE }]));
+    for (const purpose of ['memorial', 'intention']) {
+      const page = await browser.newPage();
+      const groupId = newGroupId(`own-${purpose}`);
+      await createSequentialGroup(groupId, { author: ADMIN, purpose, assigned });
+      await openDashboard(page, groupId, 'سارة');
+      const memorial = purpose === 'memorial';
+      await expect(page.getByRole('heading', { name: 'تمّت الختمة بفضل الله' })).toHaveCount(memorial ? 1 : 0);
+      await expect(page.locator('.gift')).toHaveCount(memorial ? 0 : 1);
+      await page.context().close();
+    }
+  });
+
   test('after finishing a juz with none left to take, the member is invited too', async ({ page }) => {
     const groupId = newGroupId('own-after-juz');
     const assigned = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [i + 1, { owner: 'خالد', status: BOOKED }]));

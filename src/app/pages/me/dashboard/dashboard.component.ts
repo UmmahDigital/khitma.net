@@ -1,6 +1,7 @@
-import { Component, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { GoogleAnalyticsService } from '../../../analytics';
 import { KhitmaGroup, KhitmaGroup_Sequential, KHITMA_GROUP_TYPE } from '../../../entities/entities';
 import { LocalDatabaseService } from '../../../local-database.service';
@@ -18,9 +19,12 @@ import { SharedModule } from '../../../modules/shared.module';
     standalone: true,
     imports: [SharedModule]
 })
-export class DashboardComponent implements OnInit {
+export class DashboardComponent implements OnInit, OnDestroy {
 
   groups: KhitmaGroup[];
+  /** Some of their khitmas can't be reached yet: no connection, and no copy on the phone. */
+  cannotLoad = false;
+  private loading = Subscription.EMPTY;
   isShowArchive: boolean;
 
   constructor(private router: Router, private groupsApi: KhitmaGroupService, private localDB: LocalDatabaseService,
@@ -30,16 +34,12 @@ export class DashboardComponent implements OnInit {
   ngOnInit(): void {
 
     let ids = this.localDB.getMyGroups();
-    ids = ids.slice(Math.max(ids.length - 10, 0)); // firebase IN array limit of 10
 
     if (ids.length > 0) {
-      this.groupsApi.getGroups(ids).subscribe((groups) => {
+      this.loading = this.groupsApi.getGroups(ids).subscribe((groups) => {
 
-        if (!groups) {
-          return;
-        }
-
-        this.groups = <KhitmaGroup[]>groups;
+        this.cannotLoad = groups.length < ids.length;
+        this.groups = groups;
 
         this.groups.forEach(group => {
 
@@ -64,6 +64,10 @@ export class DashboardComponent implements OnInit {
 
   }
 
+
+  ngOnDestroy(): void {
+    this.loading.unsubscribe();
+  }
 
   archiveGroup(group: KhitmaGroup) {
 

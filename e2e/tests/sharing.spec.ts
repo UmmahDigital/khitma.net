@@ -97,19 +97,38 @@ test.describe('sharing', () => {
     await expect(page.locator('.help-finish')).toContainText('كلّ الأجزاء محجوزة، و5 أجزاء قيد القراءة');
     await page.getByRole('button', { name: 'ذكّر القرّاء عبر واتساب' }).click();
 
-    const text = whatsappText((await openedUrls(page))[0]);
-    expect(text).toContain('🟢 تمّ 25 · 🟡 قيد القراءة 5 · 🔴 متاح 0');
-    expect(text).toContain('01 🟡 عضو 1');
+    // Only them, with a link where each taps her name (check-off.spec.ts); the full table is «مشاركة وضع الختمة».
+    expect(whatsappText((await openedUrls(page))[0])).toBe(
+      [
+        'ختمة العائلة',
+        'بقي 5 أجزاء لتتمّ الختمة 🤍',
+        'من أتمّ جزءه فليضغط اسمه هنا:',
+        `http://localhost:4300/group/${groupId}?r=${REF}&check=1`,
+        '',
+        '1 عضو 1',
+        '2 عضو 2',
+        '3 عضو 3',
+        '4 عضو 4',
+        '5 عضو 5',
+      ].join('\n')
+    );
+    expect(await analyticsEvents(page)).toContainEqual([
+      'share',
+      expect.objectContaining({ method: 'whatsapp', content_type: 'check_link', item_id: groupId }),
+    ]);
   });
 
-  test('members see no reminder card when every juz is taken', async ({ page }) => {
-    const groupId = newGroupId('share-member-full');
-    const assigned = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [i + 1, { owner: 'خالد', status: BOOKED }]));
-    await createSequentialGroup(groupId, { author: ADMIN, assigned });
-
-    await openDashboard(page, groupId, 'سارة');
-    await expect(page.locator('.all-booked')).toContainText('جميع الأجزاء محجوزة');
-    await expect(page.locator('.help-finish')).toHaveCount(0);
+  test('in a khitma’s first round, any member can remind them too; later, only the admin', async ({ browser }) => {
+    const assigned = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [i + 1, { owner: i === 4 ? 'سارة' : 'خالد', status: BOOKED }]));
+    for (const cycle of [0, 1]) {
+      const page = await browser.newPage();
+      const groupId = newGroupId(`share-member-${cycle}`);
+      await createSequentialGroup(groupId, { author: ADMIN, cycle, assigned });
+      await openDashboard(page, groupId, 'سارة');
+      await expect(page.getByRole('button', { name: 'أتممت قراءة جزء 5' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'ذكّر القرّاء عبر واتساب' })).toHaveCount(cycle ? 0 : 1);
+      await page.context().close();
+    }
   });
 
   test('the status message starts with what is left', async ({ page }) => {

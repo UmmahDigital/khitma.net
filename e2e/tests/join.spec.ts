@@ -60,6 +60,20 @@ test.describe('joining a group from an invite link', () => {
       .toMatchObject({ 'أبو أحمد': { isTaskDone: false }, 'سارة': { isTaskDone: false } });
   });
 
+  test('the keyboard’s own button joins, once there is a name', async ({ page }) => {
+    const groupId = newGroupId('join-enter');
+    await createSequentialGroup(groupId, { title: 'ختمة العائلة', author: 'أبو أحمد' });
+    await openApp(page, `/group/${groupId}`);
+    const name = page.getByLabel('اسمك');
+    await expect(name).toHaveAttribute('enterkeyhint', 'go');
+    await name.fill('   ');
+    await name.press('Enter');
+    await expect(page).toHaveURL(new RegExp(`/group/${groupId}/join$`));
+    await name.fill('سارة');
+    await name.press('Enter');
+    await expect(page.getByText('السلام عليكم يا سارة')).toBeVisible();
+  });
+
   // iPhones often delete what a site stored about ten seconds into a first visit from a link; some have joined by then.
   test('a juz picked right after joining is saved, even when the browser deletes the site’s data', async ({ page, context }) => {
     const groupId = newGroupId('join-cleared');
@@ -74,6 +88,23 @@ test.describe('joining a group from an invite link', () => {
     await page.locator('app-juz-grid app-juz-toggle').nth(4).click();
 
     await expect.poll(async () => (await getDoc(`groups/${groupId}`))!.ajza['4']).toMatchObject({ owner: 'سارة', status: 1 });
+  });
+
+  test('someone who has just joined is still known on the next visit, even when the browser deletes the site’s data', async ({ page, context }) => {
+    const groupId = newGroupId('join-forgotten');
+    await createSequentialGroup(groupId, { title: 'ختمة العائلة', author: 'أبو أحمد' });
+    await openApp(page, `/group/${groupId}`);
+    await page.getByLabel('اسمك').fill('سارة');
+    await page.getByRole('button', { name: 'الانضمام للختمة' }).click();
+    await expect(page.getByText('السلام عليكم يا سارة')).toBeVisible();
+
+    const devtools = await context.newCDPSession(page);
+    await devtools.send('Storage.clearDataForOrigin', { origin: new URL(page.url()).origin, storageTypes: 'all' });
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('groups'))).toBeNull();
+
+    await page.goto('/about');
+    await page.goto(`/group/${groupId}`);
+    await expect(page.getByText('السلام عليكم يا سارة')).toBeVisible();
   });
 
   test('an unknown group link explains and returns home', async ({ page }) => {

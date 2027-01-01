@@ -15,14 +15,80 @@
   margin: 16px auto !important;
 }
 
-.invite-intro {
+.group-invite > .invite-intro {
+  margin: 0 auto 12px !important;
+
   h2 {
-    margin: 0 0 4px;
+    margin: 0;
     font-size: text(28px);
   }
 
+  // The app gives every paragraph 32px above and below, which pushed the invitation off the first screen.
   p {
-    margin: 0;
+    margin: 0 !important;
+  }
+}
+
+// The organiser's own juz, before the invitation: one row, so «إرسال عبر واتساب» stays on the first screen.
+.group-invite > .start-yourself {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 8px auto 16px !important;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--tint);
+  color: var(--tint-text);
+
+  .start-yourself-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+
+    strong {
+      flex: 1 1 auto;
+      font-size: text(20px);
+      line-height: 1.35;
+      text-align: start;
+    }
+
+    .mat-mdc-button-base {
+      height: 44px;
+      font-size: text(18px);
+      margin-inline-start: 4px;
+    }
+  }
+
+  app-juz-grid {
+    display: block;
+    padding-top: 14px;
+  }
+}
+
+.group-invite > .start-yourself.taken {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: text(20px);
+  font-weight: 700;
+
+  svg {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin-inline-end: 10px;
+  }
+
+  circle {
+    fill: var(--primary);
+  }
+
+  path {
+    fill: none;
+    stroke: var(--surface);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 }
 

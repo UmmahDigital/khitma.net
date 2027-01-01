@@ -37,6 +37,8 @@ export class AjzaProgressComponent {
    * decorative (on the home page it sits inside the group's link, whose name it must not change).
    */
   @Input() showCount = false;
+  /** What a screen reader calls it. */
+  @Input() label: string | null = null;
 
   get total(): number {
     return (this.counts?.done ?? 0) + (this.counts?.booked ?? 0) + (this.counts?.idle ?? 0);

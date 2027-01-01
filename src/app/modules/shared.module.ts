@@ -30,6 +30,7 @@ import { JuzActionsComponent } from '../dialog/juz-actions/juz-actions.component
 import { ScheduleComponent } from '../dialog/schedule/schedule.component';
 import { KhitmaPagesProgressComponent } from '../shared/khitma-pages-progress/khitma-pages-progress.component';
 import { LoadingComponent } from '../shared/loading/loading.component';
+import { CannotLoadComponent } from '../shared/cannot-load/cannot-load.component';
 import { NotificationComponent } from '../shared/notification/notification.component';
 import { TranslateDirective } from '../directives/translate.directive';
 
@@ -62,6 +63,7 @@ const declarations = [
   ScheduleComponent,
   KhitmaPagesProgressComponent,
   LoadingComponent,
+  CannotLoadComponent,
   NotificationComponent,
   TranslateDirective,
 ];

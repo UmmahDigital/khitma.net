@@ -7,7 +7,7 @@ import { CommonService } from './service/common.service';
 import { ReferralService } from './referral.service';
 
 /** What was shared, as the `content_type` of the `share` analytics event. */
-export type ShareContent = 'invite' | 'status' | 'free_juz' | 'completion_dua' | 'card_juz' | 'card_complete';
+export type ShareContent = 'invite' | 'status' | 'free_juz' | 'check_link' | 'completion_dua' | 'card_juz' | 'card_complete';
 
 /**
  * Every way a khitma gets shared. Most members arrive from a WhatsApp link, so WhatsApp comes first; nothing here

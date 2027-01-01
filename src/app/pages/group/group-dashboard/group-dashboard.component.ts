@@ -114,6 +114,8 @@ export class GroupDashboardComponent implements OnInit, OnDestroy {
         this.username = this.localDB.getUsername(this.group.id);
         this.isAdmin = this.group.isAdmin(this.username);
         this.isInitiated = true;
+        // Its menu button is in the toolbar, beside the others (group-dashboard.component.scss).
+        document.body.classList.toggle('has-group-menu', !this.isAdmin);
         this.referral.creditJoin(this.group.id);
       }
 
@@ -200,6 +202,7 @@ export class GroupDashboardComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    document.body.classList.remove('has-group-menu');
     this.groupSubscription?.unsubscribe();
     this.$gaService.setGroupContext(null);
   }
@@ -215,6 +218,11 @@ export class GroupDashboardComponent implements OnInit, OnDestroy {
 
   shareInviteMsg() {
     this.sharing.share((this.common.translation.gDashboard?.invite + this.group.title), this.inviteMsg, 'invite', this.group.id);
+  }
+
+  /** No connection, and no copy of the khitma on this phone. */
+  get cannotLoad(): boolean {
+    return this.groupsApi.unreachable();
   }
 
   /** «السلام عليكم يا سارة،»: Arabic and Urdu end the greeting with their comma. */

@@ -22,6 +22,54 @@ async function storedJuz(groupId: string, juzNumber: number) {
   return [juz.owner ?? '', juz.status];
 }
 
+// Asked when the khitma is created too: few admins find the tool for it later.
+test.describe('a new recurring khitma', () => {
+  async function create(page: Page) {
+    await page.getByLabel('عنوان الختمة').fill('ختمة العائلة');
+    await page.getByLabel('اسمك (مسؤول المجموعة)').fill(ADMIN);
+    await page.getByRole('button', { name: 'إنشاء مجموعة الختمة' }).click();
+    await expect(page).toHaveURL(/\/group\/[^/]+\/invite$/);
+    return (await getDoc(`groups/${new URL(page.url()).pathname.split('/')[2]}`))!;
+  }
+
+  test('can start each khitma by itself, if its creator says so', async ({ page }) => {
+    // Sunday 1 March 2026.
+    await openApp(page, '/new?type=recurring', { freezeTime: true });
+    await expect(page.getByRole('heading', { name: 'متى تبدأ كل ختمة جديدة؟' })).toBeVisible();
+    const friday = page.getByRole('button', { name: 'كل جمعة' });
+    await friday.click();
+    await expect(friday).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.when-next')).toContainText('مع بداية يوم الجمعة من كل أسبوع تبدأ ختمة جديدة تلقائيًا');
+
+    const group = await create(page);
+    expect(group.schedule).toEqual({ every: 'week', weekday: 5, cycleType: AUTO_BOOK });
+    expect(group.nextRoundAt.toISOString()).toBe('2026-03-05T22:00:00.000Z');
+    expect(await analyticsEvents(page)).toContainEqual(['group_created', expect.objectContaining({ schedule: 'week' })]);
+  });
+
+  test('starts them by hand unless something else is chosen', async ({ page }) => {
+    await openApp(page, '/new?type=recurring');
+    await expect(page.getByRole('button', { name: 'أبدأ كل ختمة بنفسي' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.when-next')).toHaveCount(0);
+    // Chosen by mistake, and taken back.
+    await page.getByRole('button', { name: 'كل يوم' }).click();
+    await page.getByRole('button', { name: 'أبدأ كل ختمة بنفسي' }).click();
+    const group = await create(page);
+    expect(group.schedule).toBeUndefined();
+    expect(group.nextRoundAt).toBeUndefined();
+  });
+
+  test('isn’t asked about a one-time khitma, a shared task, or when a link has already said', async ({ page }) => {
+    const question = page.getByRole('heading', { name: 'متى تبدأ كل ختمة جديدة؟' });
+    await openApp(page, '/new?type=onetime');
+    for (const link of ['/new?type=onetime', '/new?type=recurring.sametask', '/new?type=recurring.sequential&every=day&cycle=1', '/new?type=recurring.sequential&template=ramadan-daily']) {
+      await page.goto(link);
+      await expect(page.getByLabel('عنوان الختمة')).toBeVisible();
+      await expect(question, link).toHaveCount(0);
+    }
+  });
+});
+
 test.describe('repeating khitmas', () => {
   test('nothing is chosen until the admin chooses, and the dialog says what will happen', async ({ page }) => {
     const groupId = newGroupId('repeat-choose');

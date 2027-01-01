@@ -24,6 +24,9 @@
         [groups]="groups"
         (onAction)="archiveGroup($event)"
       ></app-group-list>
+      @if (cannotLoad) {
+        <app-cannot-load></app-cannot-load>
+      }
     </section>
   }
 

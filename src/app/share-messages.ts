@@ -7,13 +7,16 @@ import { khitmaName } from './purpose';
 /** Sahih Muslim 1893, in Arabic in every language (translations add its meaning after it). */
 export const SHARE_HADITH = '«مَنْ دَلَّ عَلَى خَيْرٍ فَلَهُ مِثْلُ أَجْرِ فَاعِلِهِ» (رواه مسلم)';
 
-/** "جزء واحد"، "جزءان"، "5 أجزاء"، "18 جزءًا" — or "18 juz", "5 پارے", "3 cüz" in other languages (languages.ts). */
-export function ajzaCount(count: number, lang: string): string {
+/**
+ * "جزء واحد"، "جزءان"، "5 أجزاء"، "18 جزءًا" — or "18 juz", "5 پارے", "3 cüz" in other languages (languages.ts).
+ * `as: 'object'` after a verb or a noun («إتمام جزأين»).
+ */
+export function ajzaCount(count: number, lang: string, as: 'subject' | 'object' = 'subject'): string {
   if (lang !== 'ar') {
     return juzCount(count, lang);
   }
   if (count === 1) return 'جزء واحد';
-  if (count === 2) return 'جزءان';
+  if (count === 2) return as === 'object' ? 'جزأين' : 'جزءان';
   if (count >= 3 && count <= 10) return `${count} أجزاء`;
   return `${count} جزءًا`;
 }
@@ -40,6 +43,16 @@ export function hadithLine(translation: any): string {
 export function inviteMessage(translation: any, title: string, url: string): string {
   const template = translation?.sharing?.inviteMessage || 'انضمّوا إلى {khitma}، واختاروا جزءًا لقراءته 📖';
   return [fill(template, { title, khitma: khitmaName(title) }), url, '', hadithLine(translation)].join('\n');
+}
+
+/**
+ * Once every juz is taken, for the group's chat: how many are still being read, a link where each reader taps her name
+ * to say hers is done, and whose they are. Only those: the full table is «مشاركة وضع الختمة».
+ */
+export function checkMessage(translation: any, lang: string, title: string, url: string, reading: Juz[]): string {
+  const template = translation?.sharing?.checkMessage || 'بقي {count} لتتمّ الختمة 🤍\nمن أتمّ جزءه فليضغط اسمه هنا:';
+  const names = reading.map((juz) => `${juz.index + 1} ${(juz.owner ?? '').trim()}`);
+  return [title, fill(template, { count: ajzaCount(reading.length, lang) }), url, '', ...names].join('\n');
 }
 
 /** For a khitma with free ajza: what's left, which ones, the link to pick one, and the deadline if there is one. */

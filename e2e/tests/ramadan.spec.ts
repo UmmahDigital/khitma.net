@@ -37,6 +37,13 @@ test.describe('Ramadan', () => {
 
     await expect(page.getByRole('button', { name: 'في رمضان' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByLabel('عنوان الختمة')).toHaveValue('ختمة رمضان');
+    // Its date was suggested, so the question shows by itself (elsewhere it's among «خيارات أخرى»), and stays there
+    // when the answer changes.
+    const question = page.getByRole('heading', { name: 'متى تريدون إتمام الختمة؟' });
+    await expect(question).toBeVisible();
+    await page.getByRole('button', { name: 'بدون موعد' }).click();
+    await expect(question).toBeVisible();
+    await page.getByRole('button', { name: 'أو اختر تاريخًا آخر' }).click();
     await expect(page.getByLabel('تاريخ إتمام الختمة')).toHaveValue('2026-03-19');
     await page.getByLabel('اسمك (مسؤول المجموعة)').fill(ADMIN);
     await page.getByRole('button', { name: 'إنشاء الختمة الجماعيّة' }).click();

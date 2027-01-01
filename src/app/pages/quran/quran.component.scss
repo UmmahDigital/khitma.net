@@ -1,7 +1,25 @@
+@use "src/variables" as *;
+
+$toolbar-height: 56px;
+
+// The mushaf's own controls are at its bottom, so it ends where the screen, or the bar below it, does.
 iframe {
     position: fixed;
-    top: 56px;
+    top: $toolbar-height;
     left: 0;
     right: 0;
-    bottom: 0;
+    height: calc(100% - #{$toolbar-height});
+    // Until it has something to show, a frame in the page's own colours is see-through: the loading sign is behind it.
+    color-scheme: light;
+
+    &.with-bar {
+        height: calc(100% - #{$toolbar-height + $bottom-bar-height});
+    }
+}
+
+.quran-loading {
+    position: fixed;
+    top: 38%;
+    left: 0;
+    right: 0;
 }

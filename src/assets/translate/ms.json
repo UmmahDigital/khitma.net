@@ -63,7 +63,8 @@
     "freeAsk": "Jemput seseorang untuk membacanya supaya khatam dapat disempurnakan.",
     "helpMessage": "Bantu kami menyempurnakan khatam “{title}” 🤍\n{count} masih tiada pembaca: {list}\nPilih satu juzuk melalui pautan ini:",
     "allBooked": "Semua juzuk sudah diambil; {count} masih sedang dibaca",
-    "remind": "Ingatkan pembaca melalui WhatsApp"
+    "remind": "Ingatkan pembaca melalui WhatsApp",
+    "checkMessage": "Tinggal {count} lagi untuk melengkapkan khatam 🤍\nSudah selesai membaca bahagian anda? Tekan nama anda di sini:"
   },
   "aqsa": {
     "currentPages": "Muka surat semasa anda",
@@ -82,6 +83,8 @@
   },
   "gInvite": {
     "message": "Mesej jemputan (anda boleh menyuntingnya)",
+    "startYourself": "Mulakan dengan diri anda",
+    "takeJuz": "Saya baca juzuk {juz}",
     "share": "Jemputan menyertai kumpulan khatam",
     "go": "Pergi ke halaman kumpulan khatam"
   },
@@ -112,7 +115,9 @@
     "distr": "Ahli menyertai kumpulan dahulu, kemudian anda memulakan khatam dan muka surat mushaf dibahagikan sama rata antara mereka. Sesuai untuk kumpulan besar: dengan 60 orang, setiap orang membaca kira-kira sepuluh muka surat.",
     "distrNo": "Setiap ahli membaca juzuk yang berbeza, jadi kumpulan itu bersama-sama mengkhatamkan seluruh al-Quran.",
     "recurringNoDesc": "Untuk khatam keluarga bagi insan tersayang yang telah meninggal dunia (semoga Allah merahmati mereka), ketika takziah, dan pada majlis-majlis istimewa.",
-    "noRepeat": "Tanpa ulangan"
+    "noRepeat": "Tanpa ulangan",
+    "whenNext": "Bilakah setiap khatam baharu bermula?",
+    "byMyself": "Saya mulakan sendiri"
   },
   "gKhitma": {
     "header": "Khatam Ramadan Masjid al-Aqsa",
@@ -160,7 +165,15 @@
     "startFailed": "Tidak dapat memulakan khatam seterusnya. Semak sambungan Internet anda dan cuba lagi.",
     "doaa": "Kongsi doa khatam (dalam bahasa Arab)",
     "finished": "Saya selesai membaca juzuk",
+    "finishedJuz": "Anda telah selesai membaca juzuk {juz}. Semoga Allah menerimanya",
+    "finishedAll": "Anda telah selesai membaca semua juzuk anda. Semoga Allah menerimanya",
+    "backToKhitma": "Kembali ke khatam",
     "release": "Lepaskan juzuk ini",
+    "givenBack": "Juzuk {juz} kini kosong untuk orang lain",
+    "markSeveral": "Tandakan beberapa juzuk selesai",
+    "markChoose": "Pilih juzuk yang telah dibaca",
+    "markDone": "Tandakan {count} selesai",
+    "marked": "{count} ditandakan selesai",
     "select": "Pilih mana-mana juzuk yang masih kosong (berwarna merah).",
     "allTitle": "Semua juzuk sudah diambil",
     "allRead": "Namun anda masih boleh berkongsi pahala dengan membaca juzuk {juz}.",
@@ -177,6 +190,9 @@
     "roundMoved": "Khatam baharu telah bermula, jadi perubahan pada juzuk {juz} tidak disimpan.",
     "roundMovedMine": "Khatam baharu telah bermula, jadi perubahan pada juzuk {juz} tidak disimpan. Juzuk anda dalam khatam ini: {mine}.",
     "isThisYourName": "Adakah nama anda ditulis begini dalam khatam?",
+    "noJuzTitle": "Tiada juzuk atas nama “{name}” dalam khatam ini",
+    "noJuzText": "Mungkin nama anda ditulis dengan cara lain.",
+    "noJuzButton": "Pilih nama anda daripada senarai",
     "undo": "Buat asal",
     "undoTitle": "Kembali ke khatam sebelumnya?",
     "undoText": "Nama dan tanda ✓ kembali seperti sebelum khatam ini bermula.",
@@ -225,13 +241,18 @@
     "shareLink": "Kongsi pautan kumpulan",
     "leave": "Keluar kumpulan",
     "stay": "Kekal",
-    "tools": "Alatan pentadbir kumpulan"
+    "tools": "Alatan pentadbir kumpulan",
+    "options": "Pilihan kumpulan",
+    "progress": "Kemajuan khatam"
   },
   "gJoin": {
     "isThisYou": "Pernah menyertai? Pilih nama anda untuk mendapatkan semula juzuk anda:",
     "inApp": "Untuk menyimpan khatam anda dalam telefon ini, buka pautan ini dalam pelayar anda (Safari atau Chrome) melalui menu aplikasi.",
     "name": "Nama anda",
-    "join": "Sertai khatam"
+    "join": "Sertai khatam",
+    "checkTitle": "Sudah selesai membaca juzuk anda?",
+    "checkText": "Tekan nama anda untuk menandakannya selesai",
+    "checkNotHere": "Nama saya tiada di sini"
   },
   "home": {
     "archive": "Arkib khatam",
@@ -400,6 +421,7 @@
     "select": "Tekan untuk memilih juzuk ini",
     "responsible": "Untuk pentadbir kumpulan:",
     "intro": "Tekan nama untuk menyuntingnya, taip nama ahli lain atau ahli baharu, kemudian tekan butang simpan.",
+    "nameField": "Nama pembaca juzuk {n}",
     "a11yFree": "Juzuk {n}, masih kosong",
     "a11yBooked": "Juzuk {n}, diambil oleh {name}",
     "a11yBookedNoName": "Juzuk {n}, sudah diambil",
@@ -442,6 +464,8 @@
     "bless": "Semoga Allah memberkati anda semua!"
   },
   "network": {
-    "offline": "Anda di luar talian. Perubahan anda disimpan dan akan dihantar apabila anda kembali dalam talian."
+    "offline": "Anda di luar talian. Perubahan anda disimpan dan akan dihantar apabila anda kembali dalam talian.",
+    "cannotLoad": "Tidak dapat dimuatkan. Semak sambungan Internet anda dan cuba lagi.",
+    "retry": "Cuba lagi"
   }
 }

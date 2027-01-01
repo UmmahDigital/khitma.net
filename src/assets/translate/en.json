@@ -63,7 +63,8 @@
     "freeAsk": "Invite someone to read them so the khitma is completed.",
     "helpMessage": "Help us complete the khitma “{title}” 🤍\n{count} still have no reader: {list}\nPick a juz from the link:",
     "allBooked": "Every juz is taken; {count} still being read",
-    "remind": "Remind readers on WhatsApp"
+    "remind": "Remind readers on WhatsApp",
+    "checkMessage": "{count} left to complete the khitma 🤍\nFinished yours? Tap your name here:"
   },
   "aqsa": {
     "currentPages": "Your current pages",
@@ -82,6 +83,8 @@
   },
   "gInvite": {
     "message": "Invitation message (you can edit it)",
+    "startYourself": "Start with yourself",
+    "takeJuz": "I’ll read juz {juz}",
     "share": "Invitation to join the khitma group",
     "go": "Go to the khitma group page"
   },
@@ -112,7 +115,9 @@
     "distr": "Members join first, then you start the khitma and the pages of the mushaf are shared out equally among them. Best for large groups: with 60 people, each reads about ten pages.",
     "distrNo": "Each member reads a different juz, so together the group completes the whole Quran.",
     "recurringNoDesc": "For family khitmas for loved ones who have passed away (may Allah have mercy on them), in houses of condolence, and on special occasions.",
-    "noRepeat": "Don't repeat"
+    "noRepeat": "Don't repeat",
+    "whenNext": "When does each new khitma start?",
+    "byMyself": "I start each one myself"
   },
   "gKhitma": {
     "header": "Al-Aqsa Mosque Ramadan khitma",
@@ -160,7 +165,15 @@
     "startFailed": "Couldn’t start the next khitma. Check your internet connection and try again.",
     "doaa": "Share the khitma dua (in Arabic)",
     "finished": "I finished juz",
+    "finishedJuz": "You finished juz {juz}. May Allah accept it from you",
+    "finishedAll": "You finished all your juz. May Allah accept it from you",
+    "backToKhitma": "Back to the khitma",
     "release": "Give up this juz",
+    "givenBack": "Juz {juz} is now free for others",
+    "markSeveral": "Mark several as read",
+    "markChoose": "Choose the juz that were read",
+    "markDone": "Mark {count} as read",
+    "marked": "{count} marked as read",
     "select": "Choose any available juz (in red).",
     "allTitle": "Every juz is taken",
     "allRead": "But you can share in the reward by reading juz {juz}.",
@@ -177,6 +190,9 @@
     "roundMoved": "A new khitma has started, so the change to juz {juz} wasn’t saved.",
     "roundMovedMine": "A new khitma has started, so the change to juz {juz} wasn’t saved. Your juz in it is {mine}.",
     "isThisYourName": "Is your name written like this in the khitma?",
+    "noJuzTitle": "There’s no juz under the name “{name}” in this khitma",
+    "noJuzText": "Your name may be written differently.",
+    "noJuzButton": "Pick your name from the list",
     "undo": "Undo",
     "undoTitle": "Go back to the previous khitma?",
     "undoText": "Names and ✓ marks go back to how they were before this khitma started.",
@@ -225,13 +241,18 @@
     "shareLink": "Share the group link",
     "leave": "Leave the group",
     "stay": "Stay",
-    "tools": "Group admin tools"
+    "tools": "Group admin tools",
+    "options": "Group options",
+    "progress": "Khitma progress"
   },
   "gJoin": {
     "isThisYou": "Joined before? Pick your name to get your juz back:",
     "inApp": "To keep your khitma on this phone, open this link in your browser (Safari or Chrome) from the app's menu.",
     "name": "Your name",
-    "join": "Join the khitma"
+    "join": "Join the khitma",
+    "checkTitle": "Finished your juz?",
+    "checkText": "Tap your name to mark it as read",
+    "checkNotHere": "My name isn’t here"
   },
   "home": {
     "archive": "Khitma archive",
@@ -400,6 +421,7 @@
     "select": "Tap to choose this juz",
     "responsible": "For the group admin:",
     "intro": "Tap a name to edit it, type another or a new member’s name, then press save.",
+    "nameField": "Name of the reader of juz {n}",
     "a11yFree": "Juz {n}, free",
     "a11yBooked": "Juz {n}, booked by {name}",
     "a11yBookedNoName": "Juz {n}, booked",
@@ -442,6 +464,8 @@
     "bless": "May Allah bless you!"
   },
   "network": {
-    "offline": "You’re offline. Your changes are saved and sent when you’re back online."
+    "offline": "You’re offline. Your changes are saved and sent when you’re back online.",
+    "cannotLoad": "Couldn’t load this. Check your internet connection and try again.",
+    "retry": "Try again"
   }
 }

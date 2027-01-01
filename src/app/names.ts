@@ -1,3 +1,5 @@
+import { JUZ_STATUS, KHITMA_GROUP_TYPE } from './entities/entities';
+
 // Names are typed by members when they join and by admins in the names list, and the same person's name is often
 // written two ways: ة or ه, أ or ا, ى or ي, a vowel mark, a mark copied from WhatsApp, a double space. A member's juz
 // is the one under her exact name, as always; when it isn't there but a name written like hers is, she is asked
@@ -22,4 +24,14 @@ export function nameKey(name: string | null | undefined): string {
     .replace(/\s+/g, ' ')
     .trim()
     .toLowerCase();
+}
+
+/** The names a khitma has: whoever has a juz, or the members of a task or pages group; in alphabetical order. */
+export function namesIn(group: any): string[] {
+  const written: (string | undefined)[] =
+    group?.type === KHITMA_GROUP_TYPE.SAME_TASK || group?.type === KHITMA_GROUP_TYPE.PAGES_DISTRIBUTION
+      ? Object.keys(group.members ?? {})
+      : (group?.ajza ?? []).filter((juz: any) => juz?.status !== JUZ_STATUS.IDLE).map((juz: any) => juz?.owner);
+  const names = new Set(written.map((name) => (name ?? '').trim()).filter(Boolean));
+  return [...names].sort((a, b) => a.localeCompare(b, 'ar'));
 }

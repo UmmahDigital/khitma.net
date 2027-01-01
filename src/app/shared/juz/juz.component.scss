@@ -27,6 +27,15 @@
   background-color: #d0e6a5;
 }
 
+// The circles are light in dark mode too: their numbers stay dark.
+.juz.list-item.idle,
+.juz.list-item.booked,
+.juz.list-item.done {
+  .index {
+    color: rgba(0, 0, 0, 0.87);
+  }
+}
+
 .index {
   margin-left: 8px;
   position: relative;
@@ -63,8 +72,17 @@
   border-radius: 12px;
 
   .index {
-    color: var(--primary);
-    background-color: var(--surface);
+    color: $primary-color;
+    background-color: white;
+  }
+
+  // The name in its field, and the field's line, on the green.
+  .mat-mdc-form-field {
+    --mat-form-field-filled-input-text-color: white;
+    --mat-form-field-filled-active-indicator-color: rgba(255, 255, 255, 0.6);
+    --mat-form-field-filled-hover-active-indicator-color: rgba(255, 255, 255, 0.6);
+    --mat-form-field-filled-focus-active-indicator-color: white;
+    --mat-form-field-filled-caret-color: white;
   }
 }
 
@@ -101,4 +119,39 @@
   font-size: text(14px);
   line-height: 1.2;
   color: #8a6d1d;
+
+  @include dark {
+    color: #e0b84d;
+  }
+}
+
+.juz.my-juz .booking-age {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+// The name and, once it's changed, «حفظ» on the same row.
+.name-edit {
+  display: flex;
+  align-items: center;
+
+  .name-field {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+.save-name.mat-mdc-unelevated-button {
+  flex: none;
+  height: 36px;
+  min-width: 0;
+  margin-inline-start: 8px;
+  padding: 0 16px;
+  font-weight: 700;
+  --mat-button-filled-container-color: #{$action-color};
+  --mat-button-filled-label-text-color: white;
+}
+
+.my-juz .save-name.mat-mdc-unelevated-button {
+  --mat-button-filled-container-color: white;
+  --mat-button-filled-label-text-color: #{$primary-color};
 }

@@ -52,4 +52,6 @@
   </div>
 } @else if (missing) {
   <p class="screen-missing" [translate]="'khitma.notFound'">لم يتم العثور على الختمة المطلوبة.</p>
+} @else if (cannotLoad) {
+  <app-cannot-load class="screen-cannot-load"></app-cannot-load>
 }

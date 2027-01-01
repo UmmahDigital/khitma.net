@@ -63,7 +63,8 @@
     "freeAsk": "Hatmin tamamlanması için bu cüzleri okuyacak birilerini davet edin.",
     "helpMessage": "Hatmin tamamlanmasına yardım edin: “{title}” 🤍\n{count} hâlâ okuyanını bekliyor: {list}\nBağlantıdan bir cüz seçin:",
     "allBooked": "Tüm cüzler alındı; {count} hâlâ okunuyor",
-    "remind": "Okuyanlara WhatsApp’tan hatırlat"
+    "remind": "Okuyanlara WhatsApp’tan hatırlat",
+    "checkMessage": "Hatmin tamamlanmasına {count} kaldı 🤍\nCüzünü bitiren buradan adına dokunsun:"
   },
   "aqsa": {
     "currentPages": "Şu anki sayfalarınız",
@@ -82,6 +83,8 @@
   },
   "gInvite": {
     "message": "Davet mesajı (düzenleyebilirsiniz)",
+    "startYourself": "Kendinizden başlayın",
+    "takeJuz": "{juz}. cüzü ben okurum",
     "share": "Hatim grubuna katılma daveti",
     "go": "Hatim grubu sayfasına git"
   },
@@ -112,7 +115,9 @@
     "distr": "Önce üyeler katılır, sonra siz hatmi başlatırsınız ve mushafın sayfaları aralarında eşit olarak dağıtılır. Kalabalık gruplar için idealdir: 60 kişi katılırsa her biri yaklaşık on sayfa okur.",
     "distrNo": "Her üye farklı bir cüz okur; böylece grup Kur’an’ı birlikte baştan sona hatmeder.",
     "recurringNoDesc": "Vefat eden sevdiklerimiz (Allah rahmet eylesin) için ailece okunan hatimlere, taziye evlerine ve özel günlere uygundur.",
-    "noRepeat": "Tekrar yok"
+    "noRepeat": "Tekrar yok",
+    "whenNext": "Her yeni hatim ne zaman başlasın?",
+    "byMyself": "Her birini kendim başlatırım"
   },
   "gKhitma": {
     "header": "Mescid-i Aksa Ramazan hatmi",
@@ -160,7 +165,15 @@
     "startFailed": "Sonraki hatim başlatılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.",
     "doaa": "Hatim duasını paylaş (Arapça)",
     "finished": "Cüzümü bitirdim:",
+    "finishedJuz": "{juz}. cüzü okudunuz, Allah kabul etsin",
+    "finishedAll": "Cüzlerinizi okudunuz, Allah kabul etsin",
+    "backToKhitma": "Hatme dön",
     "release": "Bu cüzü bırak",
+    "givenBack": "{juz}. cüz artık başkaları için boşta",
+    "markSeveral": "Birden fazla cüzü okundu işaretle",
+    "markChoose": "Okunan cüzleri seçin",
+    "markDone": "Okundu işaretle: {count}",
+    "marked": "Okundu işaretlendi: {count}",
     "select": "Boştaki cüzlerden birini seçin (kırmızı olanlar).",
     "allTitle": "Tüm cüzler alındı",
     "allRead": "Ama {juz}. cüzü okuyarak siz de sevaba ortak olabilirsiniz.",
@@ -177,6 +190,9 @@
     "roundMoved": "Yeni bir hatim başladı, bu yüzden {juz}. cüzdeki değişiklik kaydedilmedi.",
     "roundMovedMine": "Yeni bir hatim başladı, bu yüzden {juz}. cüzdeki değişiklik kaydedilmedi. Bu hatimdeki cüzünüz: {mine}.",
     "isThisYourName": "Adınız hatimde böyle mi yazılmış?",
+    "noJuzTitle": "Bu hatimde “{name}” adına cüz yok",
+    "noJuzText": "Adınız başka türlü yazılmış olabilir.",
+    "noJuzButton": "Listeden adınızı seçin",
     "undo": "Geri al",
     "undoTitle": "Önceki hatme dönülsün mü?",
     "undoText": "Adlar ve ✓ işaretleri bu hatim başlamadan önceki hâline döner.",
@@ -225,13 +241,18 @@
     "shareLink": "Grup bağlantısını paylaş",
     "leave": "Gruptan ayrıl",
     "stay": "Grupta kal",
-    "tools": "Grup yöneticisi araçları"
+    "tools": "Grup yöneticisi araçları",
+    "options": "Grup seçenekleri",
+    "progress": "Hatmin ilerleyişi"
   },
   "gJoin": {
     "isThisYou": "Daha önce katıldınız mı? Cüzünüzü geri almak için adınızı seçin:",
     "inApp": "Hatminizin bu telefonda kayıtlı kalması için bu bağlantıyı uygulamanın menüsünden tarayıcıda (Safari ya da Chrome) açın.",
     "name": "Adınız",
-    "join": "Hatme katıl"
+    "join": "Hatme katıl",
+    "checkTitle": "Cüzünüzü bitirdiniz mi?",
+    "checkText": "Okundu olarak işaretlemek için adınıza dokunun",
+    "checkNotHere": "Adım burada yok"
   },
   "home": {
     "archive": "Hatim arşivi",
@@ -400,6 +421,7 @@
     "select": "Bu cüzü seçmek için dokunun",
     "responsible": "Grup yöneticisi için:",
     "intro": "Düzenlemek için bir isme dokunun; başka bir üyenin ya da yeni bir üyenin adını yazıp kaydet düğmesine basın.",
+    "nameField": "{n}. cüzü okuyanın adı",
     "a11yFree": "{n}. cüz, boşta",
     "a11yBooked": "{n}. cüz, {name} tarafından alındı",
     "a11yBookedNoName": "{n}. cüz, alındı",
@@ -442,6 +464,8 @@
     "bless": "Allah hepinizden razı olsun!"
   },
   "network": {
-    "offline": "İnternet bağlantınız yok. Değişiklikleriniz kaydediliyor ve internet geri gelince gönderilecek."
+    "offline": "İnternet bağlantınız yok. Değişiklikleriniz kaydediliyor ve internet geri gelince gönderilecek.",
+    "cannotLoad": "Yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.",
+    "retry": "Tekrar dene"
   }
 }

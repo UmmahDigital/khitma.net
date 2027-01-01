@@ -1,6 +1,7 @@
 import { Breakpoints } from '@angular/cdk/layout';
-import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBarRef } from '@angular/material/snack-bar';
 import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { GoogleAnalyticsService } from '../../../../../analytics';
@@ -18,13 +19,12 @@ import { khitmaName, memorialDua, ONE_TIME_PURPOSES, Purpose } from '../../../..
 import { renderShareCard } from '../../../../../share-card';
 import { FRIDAY, nextRoundAt, repeatText, RoundSchedule, savedScheduleText, whenText } from '../../../../../schedule';
 import { firstFridayAfterRamadan, hijri, isAfterRamadanPromptTime } from '../../../../../ramadan';
-import { ajzaCount, fill, freeAjza, helpFinishMessage, readingAjza } from '../../../../../share-messages';
+import { ajzaCount, checkMessage, fill, freeAjza, helpFinishMessage, readingAjza } from '../../../../../share-messages';
 import { offersReadingWhenAllBooked, suggestedJuz } from '../../../../../all-booked';
 import { googleCalendarUrl, icsFile, Reminder, reminderStart } from '../../../../../reminder';
 import { startLikeParams } from '../../../../../start-like';
 import { isRtl } from '../../../../../languages';
-import { nameKey } from '../../../../../names';
-import { StatusMessageGenerators } from '../../status-messages';
+import { nameKey, namesIn } from '../../../../../names';
 import { countdownText, daysUntil, localDeadlineText } from '../../../../../deadline';
 import { bookedForDays, bookingAgeText, staleBookings } from '../../../../../booking-age';
 import { JuzAction, JuzActionsComponent, JuzActionsData } from '../../../../../dialog/juz-actions/juz-actions.component';
@@ -35,6 +35,10 @@ import { CommonService } from '../../../../../service/common.service';
 const RECENT_START_MS = 12 * 3_600_000;
 /** «جارٍ بدء الختمة…» stays until the server answers; on a bad connection Firestore gives up after about 75 seconds. */
 const STARTING_SHOWN_MS = 90_000;
+/** From this round on, everyone knows the way: the page no longer offers what helps people in a new khitma. */
+const LONG_RUNNING_FROM_CYCLE = 10;
+/** How long «تراجع» stays after a juz was given back, or several were marked as read. */
+const UNDO_MS = 8_000;
 
 @Component({
     selector: 'app-group-sequential',
@@ -43,7 +47,7 @@ const STARTING_SHOWN_MS = 90_000;
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class Group_Sequential_Component implements OnInit, OnChanges {
+export class Group_Sequential_Component implements OnInit, OnChanges, OnDestroy {
 
 
 
@@ -64,12 +68,17 @@ export class Group_Sequential_Component implements OnInit, OnChanges {
   showNames = false;
   /** Set when this member finishes a juz: the next free juz after it is offered, until taken or dismissed. */
   offerAfter: number = null;
+  private offerRound: number = null;
   /** The juz the member just finished, so its circle can mark the moment. */
   celebrateJuzIndex: number = null;
   /** «جزء آخر» moves the suggestion on, when every juz is taken (see suggestion). */
   suggestionStep = 0;
   /** The juz whose «ذكّرني» menu is open. */
   reminderJuz: number = null;
+  /** Whether the names are open for a member who has no juz under theirs (see hasNoJuzHere). */
+  choosingName = false;
+  /** The juz this member just gave back, while «تراجع» can still undo it. */
+  private givenBack: { juzIndex: number; round: number; message: MatSnackBarRef<unknown> } | null = null;
 
 
   constructor(private groupsApi: KhitmaGroupService,
@@ -107,15 +116,44 @@ export class Group_Sequential_Component implements OnInit, OnChanges {
         }
       }
     })
+
+    // After this first look: the thanks change what the page around it shows.
+    setTimeout(() => this.finishFromElsewhere());
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     this.myAjzaIndexes = this.group.getMyAjzaIndexes(this.username); // [todo]: validate need
+
+    if (this.offerRound !== this.round) {
+      // The thanks and the offer were for a juz of the round that ended, and so was the choice of several to mark.
+      this.offerAfter = null;
+      this.offerRound = this.round;
+      this.stopMarking();
+    }
+    if (this.marking) {
+      // Whoever finished hers meanwhile has marked it.
+      this.marking = new Set([...this.marking].filter((index) => this.group.ajza[index].status === JUZ_STATUS.BOOKED));
+    }
+    // Someone took the juz, or a new round began: there is nothing left to undo.
+    const { juzIndex, round } = this.givenBack ?? {};
+    if (this.givenBack && (round !== this.round || this.group.ajza[juzIndex].status !== JUZ_STATUS.IDLE)) {
+      this.givenBack.message.dismiss();
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.givenBack?.message.dismiss();
+    this.stopMarking();
   }
 
   /** The round on the screen: what a juz change is made for (see saveJuz). */
   private get round(): number {
     return this.group?.cycle || 0;
+  }
+
+  /** Whether this khitma has gone round so many times that its members come every day and know what to do. */
+  get isLongRunning(): boolean {
+    return this.round >= LONG_RUNNING_FROM_CYCLE;
   }
 
   /**
@@ -161,6 +199,16 @@ export class Group_Sequential_Component implements OnInit, OnChanges {
     return null;
   }
 
+  /**
+   * Whether a juz changed while the admin was being asked about it: its reader finished it, or it is another reader's
+   * now. The answer was about what it was, so nothing is saved, and the grid shows what it is. (A round that ended
+   * meanwhile is told by saveJuz.)
+   */
+  private changedSince(juz: Juz, round: number): boolean {
+    const now = this.group.ajza[juz.index];
+    return this.round === round && (now.status !== juz.status || (now.owner || '') !== (juz.owner || ''));
+  }
+
   adminJuzUpdate(juz: Juz) {
 
     // The round on the screen when the admin tapped: a dialog stays open while a new round may start.
@@ -176,21 +224,22 @@ export class Group_Sequential_Component implements OnInit, OnChanges {
         ageText: days === null ? null : bookingAgeText(days, this.common.translation, this.common.currentLanguage),
       };
       this.dialog
-        .open<JuzActionsComponent, JuzActionsData, JuzAction>(JuzActionsComponent, { data, maxWidth: '80vw', width: '320px' })
+        .open<JuzActionsComponent, JuzActionsData, JuzAction>(JuzActionsComponent, { data, maxWidth: '80vw', width: window.innerHeight > 420 ? '320px' : '560px' })
         .afterClosed()
         .subscribe((action) => {
+          if (!action || this.changedSince(juz, round)) {
+            return;
+          }
           if (action === 'done') {
             const completesKhitma = this.round === round && this.isLastJuz(juz.index);
             this.saveJuz(juz.index, juz.owner, JUZ_STATUS.DONE, round);
             if (completesKhitma) {
               this.$gaService.send('khitma_completed', { completed_by: 'admin' });
             }
-          } else if (action === 'release') {
+          } else {
             this.saveJuz(juz.index, '', JUZ_STATUS.IDLE, round);
           }
-          if (action) {
-            this.$gaService.send('admin_juz_update', { action });
-          }
+          this.$gaService.send('admin_juz_update', { action });
         });
     }
 
@@ -207,7 +256,7 @@ export class Group_Sequential_Component implements OnInit, OnChanges {
 
       dialogRef.afterClosed().subscribe(dialogResult => {
 
-        if (dialogResult) {
+        if (dialogResult && !this.changedSince(juz, round)) {
           this.saveJuz(juz.index, "", JUZ_STATUS.IDLE, round);
           this.$gaService.send('admin_juz_update', { action: 'clear' });
         }
@@ -324,8 +373,94 @@ export class Group_Sequential_Component implements OnInit, OnChanges {
     this.sharing.whatsapp(message, 'free_juz', this.group.id);
   }
 
+  /**
+   * Once every juz is taken, the admin reminds whoever is still reading. In a khitma's first round every member can: new
+   * khitmas stop there most often, and their admin is often the one who doesn't come back.
+   */
+  get canRemind(): boolean {
+    return this.isAdmin || !this.round;
+  }
+
   remindReaders() {
-    this.sharing.whatsapp(StatusMessageGenerators[this.group.type](this.group, this.referral.groupUrl(this.group.id), this.common.translation, this.common.currentLanguage), 'status', this.group.id);
+    const reading = this.group.ajza.filter((juz) => juz.status === JUZ_STATUS.BOOKED);
+    const message = checkMessage(this.common.translation, this.common.currentLanguage, this.group.title, this.referral.checkUrl(this.group.id), reading);
+    this.sharing.whatsapp(message, 'check_link', this.group.id);
+  }
+
+  // «تسجيل إتمام عدّة أجزاء»: admins copy the group's WhatsApp replies into the app, five juz or more at a time, and each
+  // took two taps. They choose them on the grid, and mark them with one. Tapping a juz otherwise works as it always did.
+
+  /** The ajza chosen so far; null when not choosing. */
+  marking: Set<number> | null = null;
+
+  @ViewChild('markingCard') private markingCard?: ElementRef<HTMLElement>;
+
+  startMarking() {
+    this.marking = new Set();
+    document.body.classList.add('has-bottom-bar');
+    // The whole grid in view, below what to do.
+    setTimeout(() => this.markingCard?.nativeElement.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+  }
+
+  stopMarking() {
+    if (this.marking) {
+      this.marking = null;
+      document.body.classList.remove('has-bottom-bar');
+    }
+  }
+
+  /** «تسجيل إتمام 5 أجزاء». */
+  get markText(): string {
+    const t = this.common.translation.sequential ?? {};
+    return this.marking?.size
+      ? fill(t.markDone || 'تسجيل إتمام {count}', { count: ajzaCount(this.marking.size, this.common.currentLanguage, 'object') })
+      : t.markSeveral || 'تسجيل إتمام عدّة أجزاء';
+  }
+
+  private toggleChosen(juz: Juz) {
+    if (juz.status !== JUZ_STATUS.BOOKED) {
+      return;
+    }
+    const chosen = new Set(this.marking);
+    if (!chosen.delete(juz.index)) {
+      chosen.add(juz.index);
+    }
+    this.marking = chosen;
+  }
+
+  markChosen() {
+    const round = this.round;
+    const chosen = [...this.marking].sort((a, b) => a - b).map((index) => ({ index, owner: this.group.ajza[index].owner }));
+    this.stopMarking();
+    if (!chosen.length) {
+      return;
+    }
+    const completesKhitma = this.group.ajza.every((juz) => juz.status === JUZ_STATUS.DONE || chosen.some(({ index }) => index === juz.index));
+    this.saveSeveral(chosen, JUZ_STATUS.DONE, round);
+    this.$gaService.send('juz_done_batch', { count: chosen.length });
+    if (completesKhitma) {
+      this.$gaService.send('khitma_completed', { completed_by: 'admin' });
+    }
+
+    const t = this.common.translation.sequential ?? {};
+    const text = fill(t.marked || 'سُجّل إتمام {count}', { count: ajzaCount(chosen.length, this.common.currentLanguage, 'object') });
+    this.alert.offer(text, t.undo || 'تراجع', UNDO_MS).onAction().subscribe(() => {
+      // Back to being read, except what changed hands meanwhile.
+      const back = chosen.filter(({ index, owner }) => this.group.ajza[index].status === JUZ_STATUS.DONE && this.group.ajza[index].owner === owner);
+      if (this.round === round && back.length) {
+        this.saveSeveral(back, JUZ_STATUS.BOOKED, round);
+        this.$gaService.send('juz_done_batch_undone', { count: back.length });
+      }
+    });
+  }
+
+  private saveSeveral(ajza: { index: number; owner: string }[], status: number, round: number) {
+    this.groupsApi.updateAjza(this.group.id, ajza.map((juz) => ({ ...juz, status })), round).catch((error) => {
+      if (error?.code !== 'permission-denied') {
+        throw error;
+      }
+      this.roundMovedOn(ajza[0].index, round);
+    });
   }
 
   /** The first free juz after the one just finished (wrapping from 30 to 1), while the offer is open. */
@@ -340,6 +475,28 @@ export class Group_Sequential_Component implements OnInit, OnChanges {
       }
     }
     return null;
+  }
+
+  /**
+   * «أتممت قراءة الجزء 9، تقبّل الله منك», when nothing is left for the member to do: whenever they come back after
+   * finishing (the page didn't say, and people wondered whether it was saved), and in a khitma that has gone round
+   * many times, right after they finish. Newer khitmas, and the offer of another juz, have their own thanks then.
+   */
+  get finishedText(): string | null {
+    const t = this.common.translation.sequential ?? {};
+    const one = (juzIndex: number) => fill(t.finishedJuz || 'أتممت قراءة الجزء {juz}، تقبّل الله منك', { juz: juzIndex + 1 });
+    if (this.group.isDone()) {
+      return null;
+    }
+    if (this.offerAfter !== null) {
+      return this.isLongRunning && this.offeredJuz === null ? one(this.offerAfter) : null;
+    }
+    const finished = this.myAjzaIndexes.length ? [] : this.myFinishedAjza;
+    return finished.length > 1 ? t.finishedAll || 'أتممت قراءة أجزائك، تقبّل الله منك' : finished.length ? one(finished[0].index) : null;
+  }
+
+  private get myFinishedAjza(): Juz[] {
+    return this.group.ajza.filter((juz) => juz.owner === this.username && juz.status === JUZ_STATUS.DONE);
   }
 
   get offerTitle(): string {
@@ -385,9 +542,13 @@ export class Group_Sequential_Component implements OnInit, OnChanges {
       if (!confirmed) {
         return;
       }
-      stale.forEach((juz) => this.saveJuz(juz.index, '', JUZ_STATUS.IDLE, round));
-      this.$gaService.send('stale_bookings_released', { count: stale.length });
-      this.alert.show(fill(t.released || 'أُتيح {count} من جديد', { count }), 4000);
+      const stillStale = stale.filter((juz) => !this.changedSince(juz, round));
+      if (!stillStale.length) {
+        return;
+      }
+      this.alert.show(fill(t.released || 'أُتيح {count} من جديد', { count: ajzaCount(stillStale.length, this.common.currentLanguage) }), 4000);
+      stillStale.forEach((juz) => this.saveJuz(juz.index, '', JUZ_STATUS.IDLE, round));
+      this.$gaService.send('stale_bookings_released', { count: stillStale.length });
     });
   }
 
@@ -609,6 +770,11 @@ export class Group_Sequential_Component implements OnInit, OnChanges {
 
   juzSelected(juz: Juz) {
 
+    if (this.marking) {
+      this.toggleChosen(juz);
+      return;
+    }
+
     const isUpdateForOtherUserCaseAdminCase = (juz.owner != this.username);
     const isUpdateMyDoneJuzAdminCase = (juz.owner == this.username && juz.status == JUZ_STATUS.DONE);
 
@@ -631,6 +797,24 @@ export class Group_Sequential_Component implements OnInit, OnChanges {
     this.saveJuz(juz.index, this.username, JUZ_STATUS.BOOKED, this.round);
   }
 
+  /**
+   * What another page left to do here, in the navigation's state: finish the juz whose «أتممت» was pressed and confirmed
+   * on the Quran page (`finishJuz`), or thank for one that the join page has already saved (`finishedJuz`).
+   */
+  private finishFromElsewhere() {
+    const { finishJuz, finishedJuz, round, ...state } = history.state ?? {};
+    if (typeof finishJuz !== 'number' && typeof finishedJuz !== 'number') {
+      return;
+    }
+    // Once: reloading the page keeps its state.
+    history.replaceState(state, '');
+    if (typeof finishedJuz === 'number') {
+      this.thankFor(finishedJuz);
+    } else if (this.round !== round || this.myAjzaIndexes.includes(finishJuz)) {
+      this.finishJuz(finishJuz, round);
+    }
+  }
+
   juzDone(juzIndex) {
 
     // The round on the screen when the member tapped: the dialog stays open while a new round may start.
@@ -644,36 +828,44 @@ export class Group_Sequential_Component implements OnInit, OnChanges {
     dialogRef.afterClosed().subscribe(dialogResult => {
 
       if (dialogResult) {
-
-        if (this.round !== round) {
-          // Yesterday's juz is someone else's today: finishing it here would overwrite theirs.
-          this.roundMovedOn(juzIndex, round);
-          return;
-        }
-
-        this.$gaService.event('juz_done');
-        this.referral.credit('read', this.group.id);
-
-        const completesKhitma = this.isLastJuz(juzIndex);
-        this.saveJuz(juzIndex, this.username, JUZ_STATUS.DONE, round);
-        if (completesKhitma) {
-          this.$gaService.send('khitma_completed', { completed_by: 'member' });
-        }
-
-        this.myAjzaIndexes = this.myAjzaIndexes.filter(_juzIndex => _juzIndex !== juzIndex)
-
-        this.markFinished(juzIndex);
-        this.onAchievement.emit();
-
-        // The moment someone finishes is when they're most willing to read more: offer the next free juz.
-        this.offerAfter = juzIndex;
-        if (this.offeredJuz !== null) {
-          this.$gaService.send('next_juz_offer', { action: 'shown' });
-        }
+        this.finishJuz(juzIndex, round);
       }
 
     });
 
+  }
+
+  /** Marks the member's juz as read. `round` is the round they were asked in. */
+  private finishJuz(juzIndex: number, round: number) {
+    if (this.round !== round) {
+      // Yesterday's juz is someone else's today: finishing it here would overwrite theirs.
+      this.roundMovedOn(juzIndex, round);
+      return;
+    }
+
+    this.$gaService.event('juz_done');
+    this.referral.credit('read', this.group.id);
+
+    const completesKhitma = this.isLastJuz(juzIndex);
+    this.saveJuz(juzIndex, this.username, JUZ_STATUS.DONE, round);
+    if (completesKhitma) {
+      this.$gaService.send('khitma_completed', { completed_by: 'member' });
+    }
+
+    this.myAjzaIndexes = this.myAjzaIndexes.filter(_juzIndex => _juzIndex !== juzIndex)
+
+    this.thankFor(juzIndex);
+  }
+
+  private thankFor(juzIndex: number) {
+    this.markFinished(juzIndex);
+    this.onAchievement.emit();
+
+    // The moment someone finishes is when they're most willing to read more: offer the next free juz.
+    this.offerAfter = juzIndex;
+    if (this.offeredJuz !== null) {
+      this.$gaService.send('next_juz_offer', { action: 'shown' });
+    }
   }
 
 
@@ -694,10 +886,26 @@ export class Group_Sequential_Component implements OnInit, OnChanges {
 
     this.$gaService.event('juz_giveup');
 
-    // add confirmation modal
-    this.saveJuz(juzIndex, this.username, JUZ_STATUS.IDLE, this.round);
+    const round = this.round;
+    this.saveJuz(juzIndex, this.username, JUZ_STATUS.IDLE, round);
     this.myAjzaIndexes = this.myAjzaIndexes.filter(_juzIndex => _juzIndex !== juzIndex)
 
+    // It acts at once, as always; the way back stays a few seconds, while nobody else has taken the juz.
+    const t = this.common.translation.sequential ?? {};
+    const text = fill(t.givenBack || 'أصبح الجزء {juz} متاحًا لغيرك', { juz: juzIndex + 1 });
+    const message = this.alert.offer(text, t.undo || 'تراجع', UNDO_MS);
+    const givenBack = { juzIndex, round, message };
+    this.givenBack = givenBack;
+    message.onAction().subscribe(() => {
+      this.$gaService.send('giveup_undone');
+      this.myAjzaIndexes = [...this.myAjzaIndexes, juzIndex].sort((a, b) => a - b);
+      this.saveJuz(juzIndex, this.username, JUZ_STATUS.BOOKED, round);
+    });
+    message.afterDismissed().subscribe(() => {
+      if (this.givenBack === givenBack) {
+        this.givenBack = null;
+      }
+    });
   }
 
   /** While a round is being started: nothing moved until the server answered, so admins pressed again and skipped one. */
@@ -801,8 +1009,28 @@ export class Group_Sequential_Component implements OnInit, OnChanges {
     return [...names];
   }
 
-  continueAs(name: string) {
-    this.$gaService.send('member_reclaimed', { group_id: this.group.id, group_type: this.group.type || 'SEQUENTIAL', source: 'dashboard' });
+  /**
+   * Every juz is taken and none is under this member's name, not even one already read: the page showed nothing at
+   * all, and members wrote that their juz had gone. She is told, and can pick her name as the khitma writes it.
+   * Not the admin, who may not be reading; and a one-time khitma offers latecomers a juz instead (see suggestion).
+   */
+  get hasNoJuzHere(): boolean {
+    return (
+      !this.isAdmin && !this.myAjzaIndexes?.length && this.offerAfter === null && !this.group.isDone() && !this.group.hasIdleAjza() &&
+      !this.myFinishedAjza.length && !this.myNameWrittenDifferently.length && this.suggestion === null
+    );
+  }
+
+  get noJuzTitle(): string {
+    return fill(this.common.translation.sequential?.noJuzTitle || 'لا يوجد جزء باسم «{name}» في هذه الختمة', { name: this.username });
+  }
+
+  get namesHere(): string[] {
+    return namesIn(this.group);
+  }
+
+  continueAs(name: string, source = 'dashboard') {
+    this.$gaService.send('member_reclaimed', { group_id: this.group.id, group_type: this.group.type || 'SEQUENTIAL', source });
     this.localDB.joinGroup(this.group.id, name);
     window.location.reload();
   }

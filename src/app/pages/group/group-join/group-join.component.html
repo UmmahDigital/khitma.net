@@ -4,30 +4,60 @@
   <p class="in-app-hint" [translate]="'gJoin.inApp'">لتبقى ختمتك محفوظة على هاتفك، افتح هذا الرابط في المتصفّح (Safari أو Chrome) من قائمة التطبيق.</p>
 }
 
-<mat-card appearance="outlined">
-  <mat-card-content>
+@if (!group && cannotLoad) {
+  <app-cannot-load></app-cannot-load>
+}
 
-    <mat-form-field appearance="fill" class="block">
-      <mat-label [translate]="'gJoin.name'">اسمك</mat-label>
-      <input matInput [(ngModel)]="username" name="title" required="true">
-    </mat-form-field>
-
-    <!-- Joining needs the group (its type decides what's saved): until it has loaded, the button waits. -->
-    <button class="block large action-btn" mat-raised-button (click)="join()" [disabled]="!username || !group"
-      [translate]="'gJoin.join'">الانضمام للختمة</button>
-  </mat-card-content>
-</mat-card>
-
-@if (existingNames.length) {
-  <!-- Second: most people here are new; members whose phone forgot them find their name below. -->
-  <mat-card appearance="outlined" class="continue-as">
+@if (checking && !group) {
+  <!-- The names are on their way: the form to join would only be in their place. -->
+  @if (!cannotLoad) {
+    <app-loading aria-hidden="true"></app-loading>
+  }
+} @else if (stillReading.length) {
+  <!-- From the reminder in the group's chat: each reader taps her name and confirms, with nothing to type or join. -->
+  <mat-card appearance="outlined" class="check-off">
     <mat-card-content>
-      <p class="continue-title" [translate]="'gJoin.isThisYou'">انضممت من قبل؟ اختر اسمك ليعود إليك جزؤك:</p>
-      <div class="name-choices">
-        @for (name of existingNames; track name) {
-          <button mat-stroked-button (click)="continueAs(name)">{{ name }}</button>
+      <h2 [translate]="'gJoin.checkTitle'">أتممت جزءك؟</h2>
+      <p [translate]="'gJoin.checkText'">اضغط اسمك لتسجيل إتمامه</p>
+      <div class="check-names">
+        @for (juz of stillReading; track juz.index) {
+          <button type="button" class="check-name" [class.saving]="saving === juz.index" [disabled]="saving !== null" (click)="checkOff(juz)">
+            <span class="check-juz">{{ juz.index + 1 }}</span>&ngsp;<span class="check-owner">{{ juz.owner }}</span>
+          </button>
         }
       </div>
+      <button mat-button (click)="notListed = true"><span [translate]="'gJoin.checkNotHere'">اسمي ليس هنا</span></button>
     </mat-card-content>
   </mat-card>
+} @else {
+  <mat-card appearance="outlined">
+    <mat-card-content>
+
+      <!-- A form, so the keyboard's own button joins too. -->
+      <form (ngSubmit)="join()">
+        <mat-form-field appearance="fill" class="block">
+          <mat-label [translate]="'gJoin.name'">اسمك</mat-label>
+          <input matInput [(ngModel)]="username" name="title" required="true" enterkeyhint="go">
+        </mat-form-field>
+
+        <!-- Joining needs the group (its type decides what's saved): until it has loaded, the button waits. -->
+        <button type="submit" class="block large action-btn" mat-raised-button [disabled]="!username || !group"
+          [translate]="'gJoin.join'">الانضمام للختمة</button>
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  @if (existingNames.length) {
+    <!-- Second: most people here are new; members whose phone forgot them find their name below. -->
+    <mat-card appearance="outlined" class="continue-as">
+      <mat-card-content>
+        <p class="continue-title" [translate]="'gJoin.isThisYou'">انضممت من قبل؟ اختر اسمك ليعود إليك جزؤك:</p>
+        <div class="name-choices">
+          @for (name of existingNames; track name) {
+            <button mat-stroked-button (click)="continueAs(name)">{{ name }}</button>
+          }
+        </div>
+      </mat-card-content>
+    </mat-card>
+  }
 }

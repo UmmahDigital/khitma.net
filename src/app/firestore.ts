@@ -14,6 +14,7 @@ import {
 import { Observable } from 'rxjs';
 import { environment } from '../environments/environment';
 import { hasGroupsForAMinute } from './local-database.service';
+import { databaseStoppedBefore } from './stopped-database';
 
 export const FIRESTORE = new InjectionToken<Firestore>('Firestore', {
   providedIn: 'root',
@@ -23,9 +24,11 @@ export const FIRESTORE = new InjectionToken<Firestore>('Firestore', {
     // can't keep them (no IndexedDB, or a broken one), Firestore falls back to memory, as before.
     // Only once the phone has been in a khitma for a minute: on a first visit from a link, iPhones often delete what
     // the site stored about ten seconds in. Firestore can't write anything once its database is gone, so creating a
-    // khitma failed, and so did picking a juz right after joining.
+    // khitma failed, and so did picking a juz right after joining. Nor in a tab where it stopped lately.
     const firestore = initializeFirestore(initializeApp(environment.firebaseConfig), {
-      localCache: hasGroupsForAMinute() ? persistentLocalCache({ tabManager: persistentMultipleTabManager() }) : memoryLocalCache(),
+      localCache: hasGroupsForAMinute() && !databaseStoppedBefore()
+        ? persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+        : memoryLocalCache(),
     });
     if (environment.useEmulators) {
       connectFirestoreEmulator(firestore, 'localhost', 8080);
@@ -34,13 +37,22 @@ export const FIRESTORE = new InjectionToken<Firestore>('Firestore', {
   },
 });
 
-/** Live document data, like AngularFire's `valueChanges()`. With `idField`, the document ID is set under that key. */
-export function watchDoc<T = any>(ref: DocumentReference, idField?: string): Observable<T> {
+/**
+ * Live document data, like AngularFire's `valueChanges()`. With `idField`, the document ID is set under that key.
+ * When the server can't be reached and the phone has no copy, Firestore answers with a document that doesn't exist. That
+ * only means "not known yet": `onUnreachable` hears of it, and the data follows once the server answers.
+ */
+export function watchDoc<T = any>(ref: DocumentReference, idField?: string, onUnreachable?: () => void): Observable<T> {
   return new Observable<T>((subscriber) =>
     onSnapshot(
       ref,
-      (snapshot) =>
-        subscriber.next((idField ? { ...snapshot.data(), [idField]: snapshot.id } : snapshot.data()) as T),
+      (snapshot) => {
+        if (snapshot.metadata.fromCache && !snapshot.exists()) {
+          onUnreachable?.();
+          return;
+        }
+        subscriber.next((idField ? { ...snapshot.data(), [idField]: snapshot.id } : snapshot.data()) as T);
+      },
       (error) => subscriber.error(error)
     )
   );

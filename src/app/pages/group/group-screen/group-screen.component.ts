@@ -34,6 +34,9 @@ export class GroupScreenComponent implements OnInit, OnDestroy {
   readonly canFullscreen = !!document.fullscreenEnabled;
   readonly JUZ_STATUS = JUZ_STATUS;
 
+  /** No connection, and no copy of the khitma on this device. */
+  cannotLoad = false;
+
   private subscription?: Subscription;
   private wakeLock: { release(): Promise<void> } | null = null;
 
@@ -49,7 +52,8 @@ export class GroupScreenComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     const groupId = this.route.snapshot.paramMap.get('groupId');
     this.link = this.referral.groupUrl(groupId);
-    this.subscription = this.groupsApi.watchGroup(groupId).subscribe((group) => {
+    this.subscription = this.groupsApi.watchGroup(groupId, () => (this.cannotLoad = true)).subscribe((group) => {
+      this.cannotLoad = false;
       this.group = group;
       this.missing = !group;
       if (group) {

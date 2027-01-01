@@ -37,6 +37,13 @@
   transform: scale(1);
 }
 
+// Chosen to be marked as read: as it will look, with a ring until it's saved.
+.juz-toggle.chosen {
+  background-color: #d0e6a5;
+  color: darkgreen;
+  box-shadow: 0 0 0 3px var(--page-bg), 0 0 0 5px $action-color;
+}
+
 // Booked and finished ajza carry a mark in the corner (a reader, a check), so their state never depends on telling
 // the colours apart.
 .juz-mark {

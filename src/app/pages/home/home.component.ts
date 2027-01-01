@@ -1,6 +1,7 @@
-import { Component, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { GoogleAnalyticsService } from '../../analytics';
 // import {
 //   KhitmaGroup,
@@ -41,8 +42,11 @@ import { CommonService } from '../../service/common.service';
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class HomeComponent implements OnInit {
+export class HomeComponent implements OnInit, OnDestroy {
   groups: KhitmaGroup[];
+  /** Some of their khitmas can't be reached yet: no connection, and no copy on the phone. */
+  cannotLoad = false;
+  private loading = Subscription.EMPTY;
 
   isShowArchive: boolean;
 
@@ -83,9 +87,13 @@ export class HomeComponent implements OnInit {
     });
   }
 
+  ngOnDestroy(): void {
+    this.loading.unsubscribe();
+  }
+
   loadData() {
-    let ids = this.localDB.getMyGroups();
-    ids = ids.slice(Math.max(ids.length - 10, 0)); // firebase IN array limit of 10
+    // The last ten; «مجموعاتي» in the menu has them all.
+    const ids = this.localDB.getMyGroups().slice(0, 10);
     const user = this.svcUser.currentUser;
     if (user) {
       (user.groupIds ?? []).forEach((id) => {
@@ -95,12 +103,10 @@ export class HomeComponent implements OnInit {
       });
     }
     if (ids.length > 0) {
-      this.groupsApi.getGroups(ids).subscribe((groups) => {
-        if (!groups) {
-          return;
-        }
-
-        this.groups = <KhitmaGroup[]>groups;
+      this.loading.unsubscribe();
+      this.loading = this.groupsApi.getGroups(ids).subscribe((groups) => {
+        this.cannotLoad = groups.length < ids.length;
+        this.groups = groups;
 
         this.groups.forEach((group) => {
           if (!group.type || group.type == KHITMA_GROUP_TYPE.SEQUENTIAL) {

@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@angular/core';
+import { Inject, Injectable, signal } from '@angular/core';
 import {
   KhitmaGroup,
   Juz,
@@ -10,13 +10,14 @@ import {
   KhitmaGroup_Sequential,
 } from './entities/entities';
 
-import { forkJoin, from, Observable, Subject } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { forkJoin, from, merge, Observable, of, Subject, Subscription } from 'rxjs';
+import { catchError, map, switchMap, take } from 'rxjs/operators';
 import {
   addDoc,
   collection,
   deleteField,
   doc,
+  FieldPath,
   Firestore,
   getDoc,
   increment,
@@ -36,6 +37,10 @@ import { LocalDatabaseService } from './local-database.service';
 export class KhitmaGroupService {
   private _currentGroup = new Subject();
   private _currentGroupObj: KhitmaGroup = null;
+  private _currentGroupWatch: Subscription | null = null;
+
+  /** Whether the current group can't be reached yet: no connection, and no copy on this phone. It opens once it can. */
+  readonly unreachable = signal(false);
 
   private _isV2Api = true;
 
@@ -59,8 +64,18 @@ export class KhitmaGroupService {
   }
 
   public setCurrentGroup(groupId: string) {
-    watchDoc(this.groupDoc(groupId), 'id')
+    // One khitma at a time: a change in the one left behind used to take over the page of the one open now, and
+    // «أتممت» there marked the wrong khitma's juz.
+    const leftBehind = this._currentGroupWatch;
+    this.unreachable.set(false);
+    this._currentGroupWatch = watchDoc(this.groupDoc(groupId), 'id', () => this.unreachable.set(true))
       .subscribe((group: any) => {
+        if (!this.isValidGroup(group)) {
+          // It doesn't exist: whoever opened it is told (group.routeguard.ts).
+          return;
+        }
+        this.unreachable.set(false);
+
         this._isV2Api = !Array.isArray(group.ajza);
 
         if (this._isV2Api) {
@@ -70,6 +85,7 @@ export class KhitmaGroupService {
         this._currentGroupObj = group;
         this._currentGroup.next(this._currentGroupObj);
       });
+    leftBehind?.unsubscribe();
 
     return this.getGroupDetailsOnce(groupId);
   }
@@ -79,8 +95,8 @@ export class KhitmaGroupService {
   }
 
   /** A group as it changes, without making it the current group (the big screen, group-screen.component.ts). */
-  public watchGroup(groupId: string): Observable<KhitmaGroup_Sequential | null> {
-    return watchDoc(this.groupDoc(groupId), 'id').pipe(
+  public watchGroup(groupId: string, onUnreachable?: () => void): Observable<KhitmaGroup_Sequential | null> {
+    return watchDoc(this.groupDoc(groupId), 'id', onUnreachable).pipe(
       map((group: any) => {
         if (!group?.ajza) {
           return null;
@@ -203,32 +219,34 @@ export class KhitmaGroupService {
    * server has the change, which can be much later offline; rejects with `permission-denied` when it was refused.
    */
   updateJuz(groupId, juzIndex, ownerName, juzStatus, round?: number): Promise<void> {
+    if (juzIndex == null) {
+      return Promise.resolve(); // [todo]: handle error
+    }
+    return this.updateAjza(groupId, [{ index: juzIndex, owner: ownerName, status: juzStatus }], round);
+  }
+
+  /** The same for several ajza, in one write: all of them change, or none when the round has ended. */
+  updateAjza(groupId, changes: { index: number; owner: string; status: number }[], round?: number): Promise<void> {
     let currentSequentialKhitma = <KhitmaGroup_Sequential>this._currentGroupObj;
 
     if (!groupId) {
       groupId = this._currentGroupObj.id;
     }
 
-    if (juzIndex == null) {
-      return Promise.resolve(); // [todo]: handle error
-    }
-
     round = round ?? (currentSequentialKhitma.cycle || 0);
 
     // [todo]: might need to change code below when supporting multigroup
 
-    currentSequentialKhitma.ajza[juzIndex] = {
-      index: juzIndex,
-      status: juzStatus,
-      owner: ownerName || '',
-    };
-
-    if (juzStatus == JUZ_STATUS.IDLE) {
-      currentSequentialKhitma.ajza[juzIndex].owner = '';
+    for (const { index, owner, status } of changes) {
+      currentSequentialKhitma.ajza[index] = {
+        index,
+        status,
+        owner: status == JUZ_STATUS.IDLE ? '' : owner || '',
+      };
     }
 
     // When the last juz is done, the round is recorded as completed, in the same write.
-    const completedRound = juzStatus == JUZ_STATUS.DONE &&
+    const completedRound = changes.some((juz) => juz.status == JUZ_STATUS.DONE) &&
       currentSequentialKhitma.ajza.every((juz) => juz.status == JUZ_STATUS.DONE)
       ? { ['completedRounds.' + round]: serverTimestamp() }
       : {};
@@ -238,7 +256,9 @@ export class KhitmaGroupService {
     if (this._isV2Api) {
       let updatedObj = {};
       // updatedAt: when this juz last changed, e.g. how long a booking has been waiting.
-      updatedObj['ajza.' + juzIndex] = { ...currentSequentialKhitma.ajza[juzIndex], updatedAt: serverTimestamp() };
+      for (const { index } of changes) {
+        updatedObj['ajza.' + index] = { ...currentSequentialKhitma.ajza[index], updatedAt: serverTimestamp() };
+      }
 
       saved = updateDoc(this.groupDoc(groupId), { ...updatedObj, ...completedRound, ...guard });
     } else {
@@ -247,27 +267,49 @@ export class KhitmaGroupService {
     }
 
     // update also in the pesonal khitma
-    if (ownerName == this.localDB.getUsername(groupId)) {
-      this.localDB.updateMyPersonalKhitmahJuz(
-        currentSequentialKhitma.ajza[juzIndex]
-      );
+    const username = this.localDB.getUsername(groupId);
+    for (const { index, owner } of changes) {
+      if (owner == username) {
+        this.localDB.updateMyPersonalKhitmahJuz(currentSequentialKhitma.ajza[index]);
+      }
     }
 
-    if (juzStatus == JUZ_STATUS.DONE) {
-      this.globalKhitmaUpdateJuzFromGroup('ramadan2021', true);
+    const finished = changes.filter((juz) => juz.status == JUZ_STATUS.DONE).length;
+    if (finished) {
+      this.updateGlobalKhitaCounter('ramadan2021', 'totalAjzaCounter', finished);
     }
 
     return saved;
   }
 
-  getGroups(groupsIds: string[]) {
-    let groups$ = [];
+  /**
+   * These groups, in this order. Those that can't be reached (no connection, and no copy on the phone) are left out, and
+   * join the list once they can: a single one used to leave the whole list empty.
+   */
+  getGroups(groupsIds: string[]): Observable<KhitmaGroup[]> {
+    const known = new Map<string, KhitmaGroup>();
+    const list = () => groupsIds.filter((id) => known.has(id)).map((id) => known.get(id));
+    const add = (group: KhitmaGroup) => known.set(group.id, group);
 
-    groupsIds.forEach((groupId) => {
-      groups$.push(this.getGroupDetailsOnce(groupId));
-    });
-
-    return forkJoin(groups$);
+    const firstTry = groupsIds.map((id) =>
+      this.getGroupDetailsOnce(id).pipe(
+        catchError((error) => {
+          if (!isUnreachable(error)) {
+            throw error;
+          }
+          return of(null);
+        })
+      )
+    );
+    return forkJoin(firstTry).pipe(
+      switchMap((groups) => {
+        groups.filter(Boolean).forEach(add);
+        const later = groupsIds
+          .filter((id) => !known.has(id))
+          .map((id) => watchDoc<KhitmaGroup>(this.groupDoc(id), 'id').pipe(take(1), map((group) => (add(group), list()))));
+        return merge(of(list()), ...later);
+      })
+    );
   }
 
   /**
@@ -377,16 +419,19 @@ export class KhitmaGroupService {
     });
   }
 
-  addGroupMember(groupId, memberName) {
+  // A member's place is found with a FieldPath: in a dotted path, the dot of «د. سارة» split her name in two, and names
+  // with a slash or a bracket were refused.
+
+  addGroupMember(groupId, memberName): Promise<void> {
     memberName = memberName.trim();
 
-    let updatedObj = {};
-    updatedObj['members.' + memberName] = {
-      // "name": memberName,
-      isTaskDone: false,
-    };
+    const current: any = this._currentGroupObj;
+    if (current?.id === groupId && current.members?.[memberName]) {
+      // Already a member, typing her name on another phone: her task, and her pages, stay as they are.
+      return Promise.resolve();
+    }
 
-    return updateDoc(this.groupDoc(groupId), updatedObj);
+    return updateDoc(this.groupDoc(groupId), new FieldPath('members', memberName), { isTaskDone: false });
   }
 
   removeGroupMember(groupId, memberName) {
@@ -398,13 +443,11 @@ export class KhitmaGroupService {
   }
 
   updateMemberTask(groupId, memberName, isDone: boolean) {
-    let updatedObj = {};
-
-    updatedObj['members.' + memberName + '.isTaskDone'] = isDone;
-
-    updatedObj['totalDoneTasks'] = increment(isDone ? 1 : -1);
-
-    updateDoc(this.groupDoc(groupId), updatedObj);
+    updateDoc(
+      this.groupDoc(groupId),
+      new FieldPath('members', memberName, 'isTaskDone'), isDone,
+      'totalDoneTasks', increment(isDone ? 1 : -1)
+    );
   }
 
   // ******** GLOBAL KHITMA
@@ -439,14 +482,6 @@ export class KhitmaGroupService {
     updateDoc(this.globalDoc(id), obj);
   }
 
-  globalKhitmaUpdateJuzFromGroup(id, isDone) {
-    let obj = {};
-    const delta = isDone ? 1 : -1;
-    obj['totalAjzaCounter'] = increment(delta);
-
-    updateDoc(this.globalDoc(id), obj);
-  }
-
   //** PAGES GROUP ************************************************************************************************** */
 
   updatePagesAndStart(groupId, members) {
@@ -470,6 +505,11 @@ export class KhitmaGroupService {
 
     return updateDoc(this.groupDoc(groupId), updatedObj);
   }
+}
+
+/** Whether a read failed because the server couldn't be reached, and the phone has no copy. */
+export function isUnreachable(error: { code?: string } | null): boolean {
+  return error?.code === 'unavailable';
 }
 
 /** The ajza of a new round, from the last one's (KHITMA_CYCLE_TYPE). */

@@ -43,3 +43,7 @@ $text-muted: #56635f;
 $primary-tonal: #e3f4ee;
 $admin-tonal: #f3eaf6;
 $snack-color: #1f3b36;
+
+// A page's own bar at the bottom of the screen («أتممت» below the mushaf); the page puts `has-bottom-bar` on the body
+// while it shows, so the "no connection" bar sits above it.
+$bottom-bar-height: 72px;
