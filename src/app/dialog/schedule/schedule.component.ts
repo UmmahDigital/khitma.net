@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, Inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { KHITMA_CYCLE_TYPE } from '../../entities/entities';
-import { describeSchedule, firstRoundAt, FRIDAY, RepeatEvery, RoundSchedule, whenText } from '../../schedule';
+import { describeSchedule, firstRoundAt, FRIDAY, newSchedule, RepeatEvery, RoundSchedule, whenText } from '../../schedule';
 import { fill } from '../../share-messages';
 import { CommonService } from '../../service/common.service';
 import { intlLocale } from '../../languages';
@@ -14,6 +14,8 @@ export interface ScheduleDialogData {
   current: RoundSchedule | null;
   roundStartedAt: Date | null;
   complete: boolean;
+  /** The first day of a khitma that waits for it (awaitedDay). */
+  awaited?: Date | null;
 }
 
 /**
@@ -57,11 +59,7 @@ export class ScheduleComponent {
     if (!this.every || this.every === 'off') {
       return null;
     }
-    return {
-      every: this.every,
-      ...(this.every === 'week' ? { weekday: this.weekday } : {}),
-      cycleType: this.cycleType,
-    };
+    return newSchedule(this.every, this.cycleType, this.weekday, this.data?.current?.zone);
   }
 
   /** What will happen, in one sentence. */
@@ -70,7 +68,7 @@ export class ScheduleComponent {
     return schedule ? describeSchedule(schedule, this.common.translation, this.common.currentLanguage) : null;
   }
 
-  /** «أوّل ختمة تلقائية: الليلة عند منتصف الليل». */
+  /** «تبدأ أوّل ختمة تلقائية غدًا الساعة 05:00.» */
   get firstStart(): string | null {
     const schedule = this.chosen;
     if (!schedule) {
@@ -80,7 +78,8 @@ export class ScheduleComponent {
     if (schedule.every === 'completion') {
       return t.firstAfterCompletion || 'أوّل ختمة تلقائية: بعد ستّ ساعات من اكتمال هذه الختمة';
     }
-    const at = firstRoundAt(schedule, this.now, { startedAt: this.data?.roundStartedAt, complete: this.data?.complete });
+    const { roundStartedAt: startedAt, complete, awaited } = this.data ?? {};
+    const at = firstRoundAt(schedule, this.now, { startedAt, complete, awaited });
     return at ? fill(t.first || 'أوّل ختمة تلقائية: {when}', { when: whenText(at, this.now, this.common.translation, this.common.currentLanguage) }) : null;
   }
 

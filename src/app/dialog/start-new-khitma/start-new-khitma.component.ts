@@ -75,7 +75,8 @@ export class StartNewKhitmaComponent implements OnInit {
     }
     const t = this.common.translation.newKhitma ?? {};
     const when = (at: Date) => whenText(at, this.now, this.common.translation, this.common.currentLanguage);
-    return pending && pending > this.now
+    // Not when the next one is too far off to be replaced: a khitma that waits for Ramadan.
+    return pending && pending > this.now && after > pending
       ? fill(t.repeatNext || 'تبدأ الختمة التالية تلقائيًا {when}؛ إن بدأتها الآن فستُحسب بدلًا منها، وتبدأ التي بعدها {after}.', {
           when: when(pending),
           after: when(after),

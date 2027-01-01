@@ -8,8 +8,8 @@ import {
 } from '@angular/core';
 import { DeadlineChoice, deadlineDate, deadlineText, isoDate } from '../../deadline';
 import { HonoreeGender, namesSomeone, ONE_TIME_PURPOSES, Purpose, purposeLabel, purposeTitle } from '../../purpose';
-import { isRamadanSeason, ramadanLastDay } from '../../ramadan';
-import { describeSchedule, FRIDAY, RoundSchedule, ruleText, scheduleFromParams } from '../../schedule';
+import { comingRamadan, isRamadanSeason, ramadanLastDay } from '../../ramadan';
+import { awaitingText, describeSchedule, newSchedule, RoundSchedule, ruleText, scheduleFromParams } from '../../schedule';
 import { KHITMA_CYCLE_TYPE } from '../../entities/entities';
 import { KhitmaGroupService } from '../../khitma-group.service';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -66,6 +66,8 @@ export class CreateGroupComponent implements OnInit {
 
   /** "ramadan-daily": a khitma that starts again every day of Ramadan, everyone moving to the next juz. */
   template: 'ramadan-daily' | null = null;
+  /** Made before Ramadan, it collects names and begins with it (YYYY-MM-DD). It used to move on every day until then. */
+  private startsOn: string | null = null;
   /** How the khitma repeats, when the link asks for it («ابدأ ختمة مثلها», start-like.ts); recurring khitmas only. */
   schedule: RoundSchedule | null = null;
   private scheduleFromLink = false;
@@ -96,6 +98,8 @@ export class CreateGroupComponent implements OnInit {
       this.typeParam = params['type'];
       this.source = params['from'] || null;
       this.template = params['template'] === 'ramadan-daily' ? 'ramadan-daily' : null;
+      const ramadan = this.template ? comingRamadan(new Date()) : null;
+      this.startsOn = ramadan && isoDate(ramadan);
       this.schedule = scheduleFromParams(params);
       this.scheduleFromLink = !!this.schedule;
       if (ONE_TIME_PURPOSES.includes(params['purpose'])) {
@@ -159,7 +163,7 @@ export class CreateGroupComponent implements OnInit {
   /** The schedule this khitma will have: only recurring khitmas that share out ajza repeat on a rhythm. */
   private get scheduleToSave(): RoundSchedule | null {
     if (this.template) {
-      return { every: 'day', cycleType: KHITMA_CYCLE_TYPE.AUTO_BOOK };
+      return newSchedule('day', KHITMA_CYCLE_TYPE.AUTO_BOOK);
     }
     return this.isRecurring && this.groupType === KHITMA_GROUP_TYPE.SEQUENTIAL ? this.schedule : null;
   }
@@ -173,13 +177,16 @@ export class CreateGroupComponent implements OnInit {
   }
 
   startEvery(every: 'day' | 'week' | 'month' | null) {
-    const cycleType = KHITMA_CYCLE_TYPE.AUTO_BOOK;
-    this.schedule = every === null ? null : every === 'week' ? { every, weekday: FRIDAY, cycleType } : { every, cycleType };
+    this.schedule = every && newSchedule(every, KHITMA_CYCLE_TYPE.AUTO_BOOK);
   }
 
   /** What the choice means, in one sentence. */
   get whenNextText(): string | null {
     return this.schedule ? describeSchedule(this.schedule, this.common.translation, this.common.currentLanguage) : null;
+  }
+
+  get startsOnText(): string | null {
+    return awaitingText(this.startsOn, this.common.translation, this.common.currentLanguage);
   }
 
   get scheduleLine(): string | null {
@@ -291,7 +298,8 @@ export class CreateGroupComponent implements OnInit {
         this.firstTask,
         targetAt ? { targetAt, targetDate: deadlineText(targetAt) } : null,
         purpose ? { purpose, honoreeGender } : null,
-        schedule
+        schedule,
+        this.startsOn
       )
       .then((docRef) => {
         const groupId = docRef.id;

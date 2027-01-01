@@ -1,5 +1,6 @@
 // Ramadan is when most group khitmas are made. Dates come from the Umm al-Qura calendar built into the browser
-// (Intl); the real start can differ by a day with the moon sighting, which doesn't matter for these suggestions.
+// (Intl); the real start can differ by a day with the moon sighting, which doesn't matter for these suggestions. A daily
+// khitma that waits for Ramadan says that its day is the expected one; a day early or late, everyone still has their juz.
 // Browsers without that calendar get none of them.
 
 export interface HijriDate {
@@ -8,6 +9,7 @@ export interface HijriDate {
   day: number;
 }
 
+const RAJAB = 7;
 const SHABAN = 8;
 const RAMADAN = 9;
 const SHAWWAL = 10;
@@ -40,6 +42,19 @@ export function hijri(date: Date): HijriDate | null {
 export function isRamadanSeason(date: Date): boolean {
   const h = hijri(date);
   return !!h && ((h.month === SHABAN && h.day >= 15) || h.month === RAMADAN);
+}
+
+/** 1 Ramadan (local midnight) while it's still ahead, in Rajab and Sha'ban: a daily khitma made for it waits until then. */
+export function comingRamadan(from: Date): Date | null {
+  const month = hijri(from)?.month;
+  if (month !== RAJAB && month !== SHABAN) {
+    return null;
+  }
+  const day = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+  while (hijri(day).month !== RAMADAN) {
+    day.setDate(day.getDate() + 1);
+  }
+  return day;
 }
 
 /** The last day of Ramadan, this year's or the coming one's (local midnight). */

@@ -4,6 +4,9 @@ The app offers Ramadan khitmas by itself from the middle of Sha'ban (the home pa
 daily template and, from the 20th of Ramadan, the "continue weekly after Eid?" question). These two messages are for
 publishing by hand around **16 Sha'ban 1448 (about 24 January 2027)**. Both need a review before they go out.
 
+A daily khitma made before Ramadan collects names until it begins (8 February 2027 in the Umm al-Qura calendar; its page
+says "expected"), then starts again every day at 5 in the morning, by the clock of whoever made it.
+
 ## 1. In-app notification
 
 The newest active document in the `notifications` collection puts a badge on the bell in the app's top bar (people see

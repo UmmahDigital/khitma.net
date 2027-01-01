@@ -1,4 +1,4 @@
-import { expect, Page, test } from '@playwright/test';
+import { Browser, expect, Page, test } from '@playwright/test';
 import { analyticsEvents, joinedGroups, openApp } from '../support/app';
 import { getDoc } from '../support/firestore';
 import { createSequentialGroup, JUZ_STATUS, newGroupId } from '../support/fixtures';
@@ -9,6 +9,8 @@ import { createSequentialGroup, JUZ_STATUS, newGroupId } from '../support/fixtur
 const { IDLE, BOOKED, DONE } = JUZ_STATUS;
 const ADMIN = 'أبو أحمد';
 const AUTO_BOOK = 1;
+/** The clock a repeat set in these tests keeps. */
+const zone = 'Asia/Jerusalem';
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000);
 const allDone = () => Object.fromEntries(Array.from({ length: 30 }, (_, i) => [i + 1, { owner: `عضو ${i + 1}`, status: DONE }]));
 
@@ -42,7 +44,7 @@ test.describe('a new recurring khitma', () => {
     await expect(page.locator('.when-next')).toContainText('مع بداية يوم الجمعة من كل أسبوع تبدأ ختمة جديدة تلقائيًا');
 
     const group = await create(page);
-    expect(group.schedule).toEqual({ every: 'week', weekday: 5, cycleType: AUTO_BOOK });
+    expect(group.schedule).toEqual({ every: 'week', weekday: 5, cycleType: AUTO_BOOK, zone });
     expect(group.nextRoundAt.toISOString()).toBe('2026-03-05T22:00:00.000Z');
     expect(await analyticsEvents(page)).toContainEqual(['group_created', expect.objectContaining({ schedule: 'week' })]);
   });
@@ -88,16 +90,16 @@ test.describe('repeating khitmas', () => {
 
     await dialog.getByRole('radio', { name: 'كل يوم' }).click();
     await expect(dialog.locator('.schedule-description')).toHaveText(
-      'مع بداية كل يوم تبدأ ختمة جديدة تلقائيًا: ينتقل كل عضو إلى الجزء الذي يلي جزءه، أتمّه أم لم يتمّه. لا حاجة لبدئها بنفسك.'
+      'كل يوم الساعة 05:00 تبدأ ختمة جديدة تلقائيًا: ينتقل كل عضو إلى الجزء الذي يلي جزءه، أتمّه أم لم يتمّه. لا حاجة لبدئها بنفسك.'
     );
-    await expect(dialog.locator('.schedule-first')).toHaveText('تبدأ أوّل ختمة تلقائية الليلة عند منتصف الليل.');
+    await expect(dialog.locator('.schedule-first')).toHaveText('تبدأ أوّل ختمة تلقائية غدًا الساعة 05:00.');
     await dialog.locator('mat-radio-button', { hasText: 'إتاحة جميع الأجزاء للاختيار' }).click();
     await expect(dialog.locator('.schedule-description')).toContainText('تُتاح جميع الأجزاء للاختيار من جديد');
     await dialog.getByRole('button', { name: 'حفظ' }).click();
 
-    await expect(page.getByText('تمّ الحفظ. تبدأ الختمة التالية تلقائيًا الليلة عند منتصف الليل، فلا حاجة لبدئها بنفسك.')).toBeVisible();
-    await expect.poll(async () => (await getDoc(`groups/${groupId}`))?.schedule).toEqual({ every: 'day', cycleType: 2 });
-    expect((await getDoc(`groups/${groupId}`))!.nextRoundAt).toEqual(new Date('2026-03-01T22:00:00Z'));
+    await expect(page.getByText('تمّ الحفظ. تبدأ الختمة التالية تلقائيًا غدًا الساعة 05:00، فلا حاجة لبدئها بنفسك.')).toBeVisible();
+    await expect.poll(async () => (await getDoc(`groups/${groupId}`))?.schedule).toEqual({ every: 'day', hour: 5, cycleType: 2, zone });
+    expect((await getDoc(`groups/${groupId}`))!.nextRoundAt).toEqual(new Date('2026-03-02T03:00:00Z'));
   });
 
   test('the admin makes the khitma repeat every Friday, and everyone sees when the next one starts', async ({ page }) => {
@@ -116,14 +118,14 @@ test.describe('repeating khitmas', () => {
     await expect(dialog.locator('.schedule-first')).toHaveText('تبدأ أوّل ختمة تلقائية يوم الجمعة 6/3.');
     await dialog.getByRole('button', { name: 'حفظ' }).click();
 
-    await expect.poll(async () => (await getDoc(`groups/${groupId}`))?.schedule).toEqual({ every: 'week', weekday: 5, cycleType: AUTO_BOOK });
+    await expect.poll(async () => (await getDoc(`groups/${groupId}`))?.schedule).toEqual({ every: 'week', weekday: 5, cycleType: AUTO_BOOK, zone });
     // Friday 6 March at midnight, Jerusalem time.
     expect((await getDoc(`groups/${groupId}`))!.nextRoundAt).toEqual(new Date('2026-03-05T22:00:00Z'));
     await expect(page.locator('.repeat-line')).toHaveText('🔁 تبدأ الختمة التالية تلقائيًا يوم الجمعة 6/3');
     expect(await analyticsEvents(page)).toContainEqual(['schedule_set', expect.objectContaining({ every: 'week' })]);
   });
 
-  test('turned on right after the admin started tomorrow’s round by hand, it doesn’t move the khitma on at midnight', async ({ page }) => {
+  test('turned on right after the admin started tomorrow’s round by hand, it doesn’t move the khitma on that night', async ({ page }) => {
     const groupId = newGroupId('repeat-after-manual');
     // 18:00 in Jerusalem: the admin started tomorrow's round, as every evening.
     await createSequentialGroup(groupId, {
@@ -137,11 +139,11 @@ test.describe('repeating khitmas', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('radio', { name: 'كل يوم' }).click();
     // Not tonight: the round she just started is tomorrow's.
-    await expect(dialog.locator('.schedule-first')).toHaveText('تبدأ أوّل ختمة تلقائية يوم الثلاثاء 3/3.');
+    await expect(dialog.locator('.schedule-first')).toHaveText('تبدأ أوّل ختمة تلقائية يوم الثلاثاء 3/3 الساعة 05:00.');
     await dialog.getByRole('button', { name: 'حفظ' }).click();
 
-    await expect.poll(async () => (await getDoc(`groups/${groupId}`))?.schedule).toEqual({ every: 'day', cycleType: AUTO_BOOK });
-    expect((await getDoc(`groups/${groupId}`))!.nextRoundAt).toEqual(new Date('2026-03-02T22:00:00Z'));
+    await expect.poll(async () => (await getDoc(`groups/${groupId}`))?.schedule).toEqual({ every: 'day', hour: 5, cycleType: AUTO_BOOK, zone });
+    expect((await getDoc(`groups/${groupId}`))!.nextRoundAt).toEqual(new Date('2026-03-03T03:00:00Z'));
   });
 
   test('the first members to open it after its time start the next round, once', async ({ browser }) => {
@@ -234,6 +236,58 @@ test.describe('repeating khitmas', () => {
     await expect.poll(async () => (await getDoc(`groups/${groupId}`))?.schedule).toBeUndefined();
     expect((await getDoc(`groups/${groupId}`))!.nextRoundAt).toBeUndefined();
     await expect(page.locator('.repeat-line')).toHaveCount(0);
+  });
+});
+
+// More than half of khitmas have members in several time zones. The next start followed the clock of whoever opened the
+// khitma first, so one relative abroad could move everyone on twice in a day.
+test.describe('a khitma opened first by someone abroad', () => {
+  const openFrom = async (browser: Browser, timezoneId: string, moment: string, groupId: string) => {
+    const page = await (await browser.newContext({ timezoneId })).newPage();
+    await openApp(page, `/group/${groupId}`, { storage: { groups: joinedGroups({ [groupId]: 'سارة' }) }, now: new Date(moment) });
+    await expect(page.locator('.repeat-line')).toBeVisible();
+    return page;
+  };
+  const cycle = async (groupId: string) => (await getDoc(`groups/${groupId}`))!.cycle;
+
+  for (const [timezoneId, herClock] of [['Asia/Dubai', 'غدًا الساعة 07:00'], ['America/New_York', 'غدًا الساعة 22:00']]) {
+    test(`keeps its own day: ${timezoneId}`, async ({ browser }) => {
+      const groupId = newGroupId('repeat-abroad');
+      await createSequentialGroup(groupId, {
+        author: ADMIN, cycle: 3, schedule: { every: 'day', hour: 5, cycleType: AUTO_BOOK, zone }, nextRoundAt: new Date('2027-02-10T03:00:00Z'),
+        assigned: { 5: { owner: 'سارة', status: BOOKED } },
+      });
+      // 05:10 in Jerusalem.
+      const abroad = await openFrom(browser, timezoneId, '2027-02-10T03:10:00Z', groupId);
+      await expect.poll(() => cycle(groupId)).toBe(4);
+      expect((await getDoc(`groups/${groupId}`))!.nextRoundAt).toEqual(new Date('2027-02-11T03:00:00Z'));
+      await expect(abroad.locator('.repeat-line')).toHaveText(`🔁 تبدأ الختمة التالية تلقائيًا ${herClock}`);
+      // The family at home, at noon and late in the evening: it's the same round.
+      for (const moment of ['2027-02-10T10:05:00Z', '2027-02-10T21:00:00Z']) {
+        const home = await openFrom(browser, zone, moment, groupId);
+        await expect(home.getByRole('button', { name: 'أتممت قراءة جزء 6' })).toBeVisible();
+        await home.waitForTimeout(500);
+        expect(await cycle(groupId), moment).toBe(4);
+        await home.context().close();
+      }
+      await abroad.context().close();
+    });
+  }
+
+  test('moves on once a day also when it was set to repeat before khitmas kept a clock', async ({ browser }) => {
+    const groupId = newGroupId('repeat-abroad-old');
+    // Midnight in Jerusalem, opened ten minutes later from Dubai, whose own midnight is at 22:00 in Jerusalem.
+    await createSequentialGroup(groupId, {
+      author: ADMIN, cycle: 3, schedule: { every: 'day', cycleType: AUTO_BOOK }, nextRoundAt: new Date('2027-02-09T22:00:00Z'),
+      assigned: { 5: { owner: 'سارة', status: BOOKED } },
+    });
+    const abroad = await openFrom(browser, 'Asia/Dubai', '2027-02-09T22:10:00Z', groupId);
+    await expect.poll(() => cycle(groupId)).toBe(4);
+    // 22:10 in Jerusalem: due again, and not once more at midnight.
+    const evening = await openFrom(browser, zone, '2027-02-10T20:10:00Z', groupId);
+    await expect.poll(() => cycle(groupId)).toBe(5);
+    expect((await getDoc(`groups/${groupId}`))!.nextRoundAt).toEqual(new Date('2027-02-11T22:00:00Z'));
+    await Promise.all([abroad.context().close(), evening.context().close()]);
   });
 });
 
@@ -369,7 +423,7 @@ test.describe('asking whether a one-time khitma repeats', () => {
     await prompt.getByRole('button', { name: 'كل جمعة' }).click();
 
     await expect(page.getByText('تمّ الحفظ. تبدأ الختمة التالية تلقائيًا يوم الجمعة 6/3، فلا حاجة لبدئها بنفسك.')).toBeVisible();
-    await expect.poll(async () => (await getDoc(`groups/${groupId}`))?.schedule).toEqual({ every: 'week', weekday: 5, cycleType: AUTO_BOOK });
+    await expect.poll(async () => (await getDoc(`groups/${groupId}`))?.schedule).toEqual({ every: 'week', weekday: 5, cycleType: AUTO_BOOK, zone });
     await expect(prompt).toHaveCount(0);
     await expect(page.locator('.repeat-line')).toHaveText('🔁 تبدأ الختمة التالية تلقائيًا يوم الجمعة 6/3');
     expect(await analyticsEvents(page)).toContainEqual(['repeat_prompt', expect.objectContaining({ action: 'week' })]);

@@ -455,6 +455,19 @@ test.describe('sequential group: admin', () => {
     await expect(page.getByText('أدوات مسؤول المجموعة')).toBeVisible();
   });
 
+  // Any part of an extra organiser's name was enough.
+  test('but not a member whose name is only part of hers', async ({ page }) => {
+    const groupId = newGroupId('seq-coadmin-part');
+    await createSequentialGroup(groupId, { author: ADMIN, admins: 'نورة وأم سارة', assigned: { 1: { owner: 'نور', status: BOOKED }, 2: { owner: 'سارة', status: BOOKED } } });
+    for (const [name, tools] of [['نورة', 1], ['أم سارة', 1], ['نور', 0], ['سارة', 0]] as const) {
+      await page.goto('/about');
+      await page.evaluate(([id, username]) => localStorage.setItem('groups', JSON.stringify({ [id]: { isJoined: true, username, joinTimestamp: 1 } })), [groupId, name]);
+      await page.goto(`/group/${groupId}`);
+      await expect(page.getByText(`السلام عليكم يا ${name}،`)).toBeVisible();
+      await expect(page.getByText('أدوات مسؤول المجموعة'), name).toHaveCount(tools);
+    }
+  });
+
   test('the admin tools close off the header, and the names list keeps one compact row per juz', async ({ page }) => {
     const groupId = newGroupId('seq-admin-layout');
     await createSequentialGroup(groupId, { author: ADMIN, assigned: { 1: { owner: 'خالد', status: BOOKED }, 2: { owner: 'سارة', status: DONE } } });

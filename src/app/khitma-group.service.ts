@@ -29,7 +29,7 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import { FIRESTORE, listenAgain, watchDoc } from './firestore';
-import { firstRoundAt, isRoundDue, nextRoundAfterManualStart, nextRoundAt, RoundSchedule } from './schedule';
+import { awaitedDay, firstRoundAt, isRoundDue, nextRoundAfterManualStart, nextRoundAt, RoundSchedule } from './schedule';
 import { LocalDatabaseService } from './local-database.service';
 
 /** What a juz becomes, and whose it `was` on the screen ('' for a free one). */
@@ -140,7 +140,8 @@ export class KhitmaGroupService {
     title, description, author, groupType?, firstTask?,
     deadline?: { targetAt: string; targetDate: string } | null,
     purpose?: { purpose: string; honoreeGender?: 'male' | 'female' } | null,
-    schedule?: RoundSchedule | null
+    schedule?: RoundSchedule | null,
+    startsOn?: string | null
   ) {
     return this.createGroupForUser(
       title,
@@ -151,7 +152,8 @@ export class KhitmaGroupService {
       firstTask,
       deadline,
       purpose,
-      schedule
+      schedule,
+      startsOn
     );
   }
 
@@ -164,12 +166,13 @@ export class KhitmaGroupService {
     firstTask?,
     deadline?: { targetAt: string; targetDate: string } | null,
     purpose?: { purpose: string; honoreeGender?: 'male' | 'female' } | null,
-    schedule?: RoundSchedule | null
+    schedule?: RoundSchedule | null,
+    startsOn?: string | null
   ) {
     author = author.trim();
     const now = new Date();
-    // The first round lasts at least half a round: a daily khitma created at 23:00 doesn't move on at midnight.
-    const firstRound = schedule ? firstRoundAt(schedule, now, { startedAt: now }) : null;
+    // The first round lasts at least half a round: a daily khitma created at 23:00 doesn't move on that night.
+    const firstRound = schedule ? firstRoundAt(schedule, now, { startedAt: now, awaited: awaitedDay(startsOn, now) }) : null;
 
     let newGroupObj = {
       title: title,
@@ -183,6 +186,7 @@ export class KhitmaGroupService {
       ...(purpose?.purpose ? { purpose: purpose.purpose } : {}),
       ...(purpose?.honoreeGender ? { honoreeGender: purpose.honoreeGender } : {}),
       ...(schedule ? { schedule, ...(firstRound ? { nextRoundAt: Timestamp.fromDate(firstRound) } : {}) } : {}),
+      ...(startsOn ? { startsOn } : {}),
     };
 
     switch (groupType) {
@@ -457,7 +461,8 @@ export class KhitmaGroupService {
       if (ajza.length !== NUM_OF_AJZA || !isRoundDue({ ...data, ajza }, now.getTime())) {
         return false;
       }
-      const next = nextRoundAt(data.schedule, now);
+      // Half a round or more after the one that was due: by another clock (see RoundSchedule.zone), it could be hours.
+      const next = firstRoundAt(data.schedule, now, { startedAt: data.nextRoundAt?.toDate?.() });
       transaction.update(ref, {
         cycle: (data.cycle || 0) + 1,
         ajza: newRoundAjzaObj(nextRoundAjza(ajza, data.schedule.cycleType)),

@@ -29,4 +29,11 @@ describe('booking age', () => {
     ];
     expect(staleBookings(ajza, now).map((juz) => juz.index)).toEqual([0]);
   });
+
+  it('counts the week from the first day of a khitma that waited for it', () => {
+    const early = [{ index: 0, status: JUZ_STATUS.BOOKED, owner: 'a', updatedAt: at(20) }];
+    expect(staleBookings(early, now, '2026-03-12')).toEqual([]); // still waiting
+    expect(staleBookings(early, now, '2026-03-05')).toEqual([]);
+    expect(staleBookings(early, now, '2026-03-02').length).toBe(1);
+  });
 });

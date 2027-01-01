@@ -99,7 +99,7 @@ test.describe('starting a khitma of your own', () => {
 
     const newId = page.url().match(/\/group\/([^/]+)\/invite/)![1];
     const created = await getDoc(`groups/${newId}`);
-    expect(created!.schedule).toEqual({ every: 'week', weekday: 5, cycleType: 1 });
+    expect(created!.schedule).toEqual({ every: 'week', weekday: 5, cycleType: 1, zone: 'Asia/Jerusalem' });
     expect(created!.nextRoundAt).toBeTruthy();
     expect(created!.title).toBe('ختمة الأصدقاء');
     expect(await analyticsEvents(page)).toContainEqual(['group_created', expect.objectContaining({ schedule: 'week', source: 'group_menu' })]);

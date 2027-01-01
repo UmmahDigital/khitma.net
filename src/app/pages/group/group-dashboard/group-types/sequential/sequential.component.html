@@ -150,7 +150,9 @@
       }
     </p>
   }
-  @if (repeatLine) {
+  @if (awaitingLine) {
+    <p class="deadline-line awaiting-line">🌙 {{ awaitingLine }}</p>
+  } @else if (repeatLine) {
     <p class="deadline-line repeat-line">🔁 {{ repeatLine }}</p>
   }
   @if (marking) {
@@ -170,7 +172,7 @@
         }
         <ng-container *ngTemplateOutlet="markSeveral"></ng-container>
       </div>
-    } @else if (canRemind && readingAjza.length > 0) {
+    } @else if (canRemind && readingAjza.length > 0 && !awaitingLine) {
       <div class="help-finish">
         <p class="help-finish-title">{{ allBookedText }}</p>
         <button mat-flat-button class="whatsapp-btn" (click)="remindReaders()">

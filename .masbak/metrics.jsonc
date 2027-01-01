@@ -1,40 +1,38 @@
-// The product's top metrics, read by Masbak (masbak metrics). Read-only queries, 7-day windows:
-// `value` is the last 7 days and `previous` the 7 days before. Edit freely.
-// Khitma.net: from the read-only Firestore weekly report (tools/metrics/weekly-report.mjs, about 25,000 reads per run).
+// Khitma.net's north star and the metrics that drive it; see docs/metrics.md in Masbak.
+// All from the read-only Firestore weekly report (tools/metrics/weekly-report.mjs --json, about 25,000 reads per
+// run), which Masbak runs once per refresh for every metric below. Windows are the report's: the last 7 days, or the
+// calendar month for juz read.
 {
+  "northStar": "juz-read-month",
   "metrics": [
     {
-      "id": "new-khitmas",
-      "label": "New khitmas",
-      "source": "command",
-      "command": [
-        "node",
-        "tools/metrics/weekly-report.mjs",
-        "--json"
-      ],
-      "path": "created_last_7_days"
+      "id": "juz-read-month", "label": "Juz read this month", "unit": "juz", "window": "month", "stage": "impact", "relation": "driver",
+      "estimate": true, "note": "A round completed this month counts all 30 juz, including those read last month, and groups saved by the legacy API have no per-juz times.",
+      "source": "command", "command": ["node", "tools/metrics/weekly-report.mjs", "--json"], "path": "juz_read_this_month"
     },
     {
-      "id": "active-khitmas",
-      "label": "Active khitmas",
-      "source": "command",
-      "command": [
-        "node",
-        "tools/metrics/weekly-report.mjs",
-        "--json"
-      ],
-      "path": "active_last_7_days"
+      "id": "active-khitmas", "label": "Active khitmas", "parent": "juz-read-month", "relation": "driver", "window": "7d", "stage": "activation",
+      "source": "command", "command": ["node", "tools/metrics/weekly-report.mjs", "--json"], "path": "active_last_7_days"
     },
     {
-      "id": "khitmas-completed",
-      "label": "Khitmas completed",
-      "source": "command",
-      "command": [
-        "node",
-        "tools/metrics/weekly-report.mjs",
-        "--json"
-      ],
-      "path": "rounds_completed_last_7_days"
+      "id": "new-khitmas", "label": "New khitmas", "parent": "active-khitmas", "window": "7d", "stage": "acquisition",
+      "source": "command", "command": ["node", "tools/metrics/weekly-report.mjs", "--json"], "path": "created_last_7_days"
+    },
+    {
+      "id": "recurring-groups", "label": "Recurring groups (2+ rounds)", "parent": "active-khitmas", "window": "now", "stage": "retention",
+      "source": "command", "command": ["node", "tools/metrics/weekly-report.mjs", "--json"], "path": "active_recurring_groups"
+    },
+    {
+      "id": "completion-rate", "label": "First khitma completed", "parent": "juz-read-month", "relation": "driver", "unit": "percent", "window": "7d", "stage": "activation",
+      "source": "command", "command": ["node", "tools/metrics/weekly-report.mjs", "--json"], "path": "cohort_30_37_days.completed_first_khitma_pct", "scale": 0.01
+    },
+    {
+      "id": "stalled-near-end", "label": "Stalled near the end", "parent": "completion-rate", "unit": "percent", "direction": "down", "window": "7d", "stage": "activation",
+      "source": "command", "command": ["node", "tools/metrics/weekly-report.mjs", "--json"], "path": "funnel_30_37_days.stalled_near_end_pct", "scale": 0.01
+    },
+    {
+      "id": "khitmas-completed", "label": "Khitmas completed", "parent": "juz-read-month", "window": "7d", "stage": "impact",
+      "source": "command", "command": ["node", "tools/metrics/weekly-report.mjs", "--json"], "path": "rounds_completed_last_7_days"
     }
   ]
 }

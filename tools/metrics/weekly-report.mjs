@@ -12,6 +12,8 @@ import { execFileSync } from 'node:child_process';
 const PROJECT = process.env.FIRESTORE_PROJECT || 'quran-khitma';
 const DAY = 24 * 60 * 60 * 1000;
 const asJson = process.argv.includes('--json');
+// The first moment of this calendar month (UTC), for "juz read this month".
+const MONTH_START = Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1);
 
 const token = process.env.FIRESTORE_TOKEN || execFileSync('gcloud', ['auth', 'print-access-token'], { encoding: 'utf8' }).trim();
 const base = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/groups`;
@@ -38,8 +40,10 @@ function summarize(doc) {
   const f = doc.fields ?? {};
   const type = f.type?.stringValue || 'SEQUENTIAL';
   const cycle = int(f.cycle);
-  const completedAt = Object.values(f.completedRounds?.mapValue?.fields ?? {}).map((v) => Date.parse(v.timestampValue));
+  const rounds = Object.entries(f.completedRounds?.mapValue?.fields ?? {}).map(([round, v]) => ({ round: Number(round), at: Date.parse(v.timestampValue) }));
+  const completedAt = rounds.map((r) => r.at);
   let done = 0;
+  let doneThisMonth = 0;
   const names = new Set();
   if (type === 'SEQUENTIAL') {
     const ajza = f.ajza?.mapValue?.fields
@@ -49,6 +53,7 @@ function summarize(doc) {
       const j = juz.mapValue?.fields ?? {};
       const status = int(j.status);
       if (status === 2) done += 1;
+      if (status === 2 && Date.parse(j.updatedAt?.timestampValue ?? '') >= MONTH_START) doneThisMonth += 1;
       if (status !== 0 && j.owner?.stringValue) names.add(j.owner.stringValue.trim());
     }
   } else {
@@ -70,6 +75,11 @@ function summarize(doc) {
     createdAs: purpose === 'regular' ? 'recurring' : purpose ? 'one_time' : 'unknown',
     scheduled: Boolean(f.schedule?.mapValue),
     completed: cycle >= 1 || done === 30 || completedAt.length > 0,
+    // Juz read this month: the current round's ajza marked read this month (each juz records when it last
+    // changed), plus 30 for every earlier round completed this month (its ajza were reset for the next round).
+    // An estimate: a round finished this month also counts the ajza read in it last month, and groups saved by
+    // the legacy API have no per-juz times.
+    juzThisMonth: type === 'SEQUENTIAL' ? doneThisMonth + 30 * rounds.filter((r) => r.round < cycle && r.at >= MONTH_START).length : 0,
   };
 }
 
@@ -163,6 +173,7 @@ const report = {
   accidental_copies_last_7_days: createdBetween(stored, 0, 7).length - thisWeek.length,
   created_last_7_days_by_type: Object.fromEntries(types.map((t) => [t, thisWeek.filter((g) => g.type === t).length])),
   active_last_7_days: all.filter((g) => g.updated > now - 7 * DAY).length,
+  juz_read_this_month: all.reduce((sum, g) => sum + g.juzThisMonth, 0),
   rounds_completed_last_7_days: recordsRounds ? roundsThisWeek : null,
   cohort_30_37_days: {
     groups: month.length,
@@ -192,6 +203,7 @@ if (asJson) {
 | Groups created in the last 7 days | ${report.created_last_7_days} (juz ${byType.SEQUENTIAL}, same task ${byType.SAME_TASK}, pages ${byType.PAGES_DISTRIBUTION}) |
 | ... and accidental copies of them, left out of every number here | ${report.accidental_copies_last_7_days} |
 | Groups with any activity in the last 7 days | ${report.active_last_7_days} |
+| Juz read this month (estimate) | ${report.juz_read_this_month} |
 | Khitma rounds completed in the last 7 days | ${report.rounds_completed_last_7_days ?? 'not recorded yet (needs the timestamps release)'} |
 | Juz groups created 30-37 days ago | ${c30.groups} |
 | ... that finished their first khitma | ${c30.completed_first_khitma_pct}% |
