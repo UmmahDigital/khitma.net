@@ -1,6 +1,7 @@
 import { expect, Page, test } from '@playwright/test';
 import { analyticsEvents, joinedGroups, openApp } from '../support/app';
-import { getDoc } from '../support/firestore';
+import { forwardFirestore } from '../support/forwarder';
+import { getDoc, setDoc } from '../support/firestore';
 import { createSequentialGroup, JUZ_STATUS, newGroupId } from '../support/fixtures';
 
 // Many people open the app on a poor connection. When the server couldn't be reached and the phone had no copy of the
@@ -31,6 +32,25 @@ test.describe('when the server can’t be reached', () => {
     await expect(page.getByText('السلام عليكم يا سارة')).toBeVisible();
     await expect(notice(page)).toHaveCount(0);
     expect(await errors(page)).toEqual([]);
+  });
+
+  // Firestore hears of changes through one request that waits for them. When one failed without any answer, in a module
+  // script like ours, its library missed the failure and never asked again (webchannel-wrapper before 1.0.5): after the
+  // briefest loss of connection, an open khitma stopped following what others did until the page was loaded again.
+  test('a loss that the phone doesn’t notice: the page follows what others do again, by itself', async ({ page }) => {
+    const groupId = newGroupId('reach-again');
+    await createSequentialGroup(groupId, { author: ADMIN, assigned: { 5: { owner: 'سارة', status: BOOKED } } });
+    const connection = await forwardFirestore(page);
+    await openApp(page, `/group/${groupId}`, { storage: { groups: joinedGroups({ [groupId]: 'سارة' }) } });
+    await expect(page.getByRole('button', { name: 'أتممت قراءة جزء 5' })).toBeVisible();
+
+    connection.cut();
+    await page.waitForTimeout(1000);
+    connection.restore();
+    const { id, ...group } = (await getDoc(`groups/${groupId}`))!;
+    await setDoc(`groups/${groupId}`, { ...group, ajza: { ...group.ajza, '5': { index: 5, owner: 'هدى', status: BOOKED } } });
+    await expect(page.locator('app-juz-grid .juz-toggle').nth(5)).toHaveClass(/booked/, { timeout: 30_000 });
+    connection.close();
   });
 
   test('so does an invitation, and the name typed meanwhile stays', async ({ page }) => {
