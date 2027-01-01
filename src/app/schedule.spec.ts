@@ -1,9 +1,12 @@
 import { JUZ_STATUS, KHITMA_CYCLE_TYPE, Juz } from './entities/entities';
 import { nextRoundAjza } from './khitma-group.service';
 import {
+  awaitedDay,
+  awaitingText,
   describeSchedule,
   firstRoundAt,
   isRoundDue,
+  newSchedule,
   nextRoundAfterManualStart,
   nextRoundAt,
   repeatText,
@@ -38,6 +41,28 @@ describe('repeating khitmas', () => {
     expect(nextRoundAt({ every: 'completion', cycleType: 1 }, wednesday)).toBeNull();
     // Strictly after: at Friday midnight itself, the next one is a week later.
     expect(nextRoundAt(weekly(5), new Date(2026, 2, 6))).toEqual(new Date(2026, 2, 13));
+  });
+
+  it('starts each day of a daily khitma at 5, so what is read at night counts for the day before', () => {
+    const daily = newSchedule('day', KHITMA_CYCLE_TYPE.AUTO_BOOK);
+    expect(nextRoundAt(daily, new Date(2026, 2, 4, 23, 40))).toEqual(new Date(2026, 2, 5, 5));
+    expect(nextRoundAt(daily, new Date(2026, 2, 5, 0, 30))).toEqual(new Date(2026, 2, 5, 5));
+    expect(nextRoundAt(daily, new Date(2026, 2, 5, 5))).toEqual(new Date(2026, 2, 6, 5));
+  });
+
+  it('keeps the clock it was set on, wherever it is opened', () => {
+    const jerusalem: RoundSchedule = { every: 'day', hour: 5, cycleType: 1, zone: 'Asia/Jerusalem' };
+    const moment = (iso: string) => new Date(iso);
+    // 05:10 in Jerusalem: 07:10 in Dubai, and 22:10 of the day before in New York.
+    expect(nextRoundAt(jerusalem, moment('2027-02-10T03:10:00Z'))).toEqual(moment('2027-02-11T03:00:00Z'));
+    expect(nextRoundAt({ ...jerusalem, zone: 'America/New_York' }, moment('2027-02-10T03:10:00Z'))).toEqual(moment('2027-02-10T10:00:00Z'));
+    expect(nextRoundAt({ every: 'week', weekday: 5, cycleType: 1, zone: 'Asia/Dubai' }, moment('2027-02-10T12:00:00Z'))).toEqual(moment('2027-02-11T20:00:00Z'));
+    expect(nextRoundAt({ every: 'month', cycleType: 1, zone: 'Asia/Jakarta' }, moment('2027-02-10T12:00:00Z'))).toEqual(moment('2027-02-28T17:00:00Z'));
+    // Clocks go forward in Jerusalem on 26 March 2027, and back on 31 October: it's 05:00 there all the same.
+    expect(nextRoundAt(jerusalem, moment('2027-03-25T12:00:00Z'))).toEqual(moment('2027-03-26T02:00:00Z'));
+    expect(nextRoundAt(jerusalem, moment('2027-10-30T12:00:00Z'))).toEqual(moment('2027-10-31T03:00:00Z'));
+    // Set on a phone whose zone this browser doesn't know: this phone's clock.
+    expect(nextRoundAt({ every: 'day', hour: 5, cycleType: 1, zone: 'Nowhere/At_All' }, wednesday)).toEqual(new Date(2026, 2, 5, 5));
   });
 
   it('is due once its time has come', () => {
@@ -104,6 +129,14 @@ describe('a round started by hand in a khitma that repeats', () => {
     expect(nextRoundAfterManualStart(daily, null, morning)).toEqual(new Date(2026, 2, 6));
     expect(nextRoundAfterManualStart({ every: 'completion', cycleType: 1 }, null, morning)).toBeNull();
   });
+
+  it('doesn’t put off one that is further away: started twice in an evening, or while the khitma waits for Ramadan', () => {
+    const evening = new Date(2026, 2, 4, 18);
+    const once = nextRoundAfterManualStart(daily, new Date(2026, 2, 5), evening);
+    expect(nextRoundAfterManualStart(daily, once, evening)).toEqual(once);
+    const secondOfRamadan = new Date(2027, 1, 9, 5);
+    expect(nextRoundAfterManualStart(newSchedule('day', 1), secondOfRamadan, new Date(2027, 0, 25, 18))).toEqual(secondOfRamadan);
+  });
 });
 
 describe('the first automatic start', () => {
@@ -127,6 +160,24 @@ describe('the first automatic start', () => {
     expect(firstRoundAt(daily, now, { startedAt: new Date(2026, 2, 4, 18), complete: true })).toEqual(new Date(2026, 2, 5));
     expect(firstRoundAt(daily, now)).toEqual(new Date(2026, 2, 5));
     expect(firstRoundAt({ every: 'completion', cycleType: 1 }, now, { startedAt: now })).toBeNull();
+  });
+});
+
+describe('a khitma that waits for its first day', () => {
+  const daily = newSchedule('day', KHITMA_CYCLE_TYPE.AUTO_BOOK);
+  const now = new Date(2027, 0, 24, 15);
+
+  it('begins then: its first round lasts that day', () => {
+    const awaited = awaitedDay('2027-02-08', now);
+    expect(awaited).toEqual(new Date(2027, 1, 8));
+    expect(firstRoundAt(daily, now, { startedAt: now, awaited })).toEqual(new Date(2027, 1, 9, 5));
+  });
+
+  it('says so until it comes', () => {
+    expect(awaitingText('2027-02-08', {}, 'ar', now)).toBe('تبدأ الختمة الأولى مع رمضان (المتوقّع يوم الاثنين 8/2)، ويمكن اختيار الأجزاء من الآن.');
+    expect(awaitingText('2027-02-08', { ramadan: { startsOn: 'With Ramadan ({date})' } }, 'en', now)).toBe('With Ramadan (Monday, 2/8)');
+    expect(awaitingText('2027-02-08', {}, 'ar', new Date(2027, 1, 8))).toBeNull();
+    expect(awaitingText(undefined, {}, 'ar', now)).toBeNull();
   });
 });
 
@@ -158,10 +209,10 @@ describe('a new round', () => {
 describe('a schedule in a link', () => {
   it('comes back as it went', () => {
     const schedules: RoundSchedule[] = [
-      { every: 'week', weekday: 1, cycleType: KHITMA_CYCLE_TYPE.AUTO_BOOK },
-      { every: 'day', cycleType: KHITMA_CYCLE_TYPE.AUTO_BOOK },
-      { every: 'month', cycleType: KHITMA_CYCLE_TYPE.ALL_IDLE },
-      { every: 'completion', cycleType: KHITMA_CYCLE_TYPE.REWIND },
+      newSchedule('week', KHITMA_CYCLE_TYPE.AUTO_BOOK, 1),
+      newSchedule('day', KHITMA_CYCLE_TYPE.AUTO_BOOK),
+      newSchedule('month', KHITMA_CYCLE_TYPE.ALL_IDLE),
+      newSchedule('completion', KHITMA_CYCLE_TYPE.REWIND),
     ];
     for (const schedule of schedules) {
       expect(scheduleFromParams(scheduleParams(schedule))).toEqual(schedule);
@@ -183,8 +234,8 @@ describe('a schedule in a link', () => {
   });
 
   it('says, before it is saved, what the repeat will do', () => {
-    expect(describeSchedule({ every: 'day', cycleType: KHITMA_CYCLE_TYPE.AUTO_BOOK }, {}, 'ar')).toBe(
-      'مع بداية كل يوم تبدأ ختمة جديدة تلقائيًا: ينتقل كل عضو إلى الجزء الذي يلي جزءه، أتمّه أم لم يتمّه. لا حاجة لبدئها بنفسك.'
+    expect(describeSchedule(newSchedule('day', KHITMA_CYCLE_TYPE.AUTO_BOOK), {}, 'ar')).toBe(
+      'كل يوم الساعة 05:00 تبدأ ختمة جديدة تلقائيًا: ينتقل كل عضو إلى الجزء الذي يلي جزءه، أتمّه أم لم يتمّه. لا حاجة لبدئها بنفسك.'
     );
     expect(describeSchedule({ every: 'week', weekday: 4, cycleType: KHITMA_CYCLE_TYPE.AUTO_BOOK_FOR_DONE_ONLY }, {}, 'ar')).toBe(
       'مع بداية يوم الخميس من كل أسبوع تبدأ ختمة جديدة تلقائيًا: ينتقل من أتمّ جزءه إلى الجزء الذي يليه، ويُتاح الباقي للاختيار. لا حاجة لبدئها بنفسك.'

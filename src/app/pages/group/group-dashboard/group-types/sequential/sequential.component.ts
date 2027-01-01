@@ -18,7 +18,7 @@ import { ReferralService } from '../../../../../referral.service';
 import { impactLines } from '../../../../../referral';
 import { khitmaName, memorialDua, ONE_TIME_PURPOSES, Purpose } from '../../../../../purpose';
 import { renderShareCard } from '../../../../../share-card';
-import { FRIDAY, nextRoundAt, repeatText, RoundSchedule, savedScheduleText, whenText } from '../../../../../schedule';
+import { awaitedDay, awaitingText, newSchedule, nextRoundAt, repeatText, RoundSchedule, savedScheduleText, whenText } from '../../../../../schedule';
 import { firstFridayAfterRamadan, hijri, isAfterRamadanPromptTime } from '../../../../../ramadan';
 import { ajzaCount, checkMessage, fill, freeAjza, helpFinishMessage, readingAjza } from '../../../../../share-messages';
 import { offersReadingWhenAllBooked, suggestedJuz } from '../../../../../all-booked';
@@ -357,7 +357,7 @@ export class Group_Sequential_Component implements OnInit, OnChanges, OnDestroy 
     return {
       title: fill(t.title || '📖 قراءة الجزء {juz} – {khitma}', { juz: juzIndex + 1, khitma: this.group.title }),
       details: fill(t.details || 'بعد قراءته، سجّل إتمامه في صفحة الختمة:\n{url}', { url: this.referral.groupUrl(this.group.id) }),
-      start: reminderStart(new Date()),
+      start: reminderStart(awaitedDay(this.group.startsOn) ?? new Date()),
     };
   }
 
@@ -546,7 +546,7 @@ export class Group_Sequential_Component implements OnInit, OnChanges, OnDestroy 
    * 26-29 of 30 are nearly always waiting on bookings like these.
    */
   releaseStaleBookings() {
-    const stale = staleBookings(this.group.ajza);
+    const stale = staleBookings(this.group.ajza, Date.now(), this.group.startsOn);
     if (!stale.length) {
       return;
     }
@@ -649,7 +649,7 @@ export class Group_Sequential_Component implements OnInit, OnChanges, OnDestroy 
 
   continueWeeklyAfterRamadan() {
     this.answerAfterRamadan('yes');
-    const schedule = { every: 'week' as const, weekday: 5, cycleType: KHITMA_CYCLE_TYPE.AUTO_BOOK };
+    const schedule = newSchedule('week', KHITMA_CYCLE_TYPE.AUTO_BOOK);
     this.groupsApi.setSchedule(this.group.id, schedule, firstFridayAfterRamadan(new Date()));
     this.alert.show(this.common.translation.ramadan?.afterDone || 'ستستمرّ الختمة كل جمعة بإذن الله', 4000);
   }
@@ -658,6 +658,11 @@ export class Group_Sequential_Component implements OnInit, OnChanges, OnDestroy 
     this.afterRamadanAnswered = true;
     localStorage.setItem(this.afterRamadanKey, action);
     this.$gaService.send('after_ramadan_weekly', { action });
+  }
+
+  /** In a khitma that waits for Ramadan: when it begins. Until then nobody is late, and nobody is reminded. */
+  get awaitingLine(): string | null {
+    return awaitingText(this.group.startsOn, this.common.translation, this.common.currentLanguage);
   }
 
   /** For khitmas that repeat by themselves: when the next round starts. */
@@ -736,8 +741,7 @@ export class Group_Sequential_Component implements OnInit, OnChanges, OnDestroy 
   }
 
   repeatKhitma(every: 'week' | 'month') {
-    const cycleType = KHITMA_CYCLE_TYPE.AUTO_BOOK;
-    const schedule: RoundSchedule = every === 'week' ? { every, weekday: FRIDAY, cycleType } : { every, cycleType };
+    const schedule = newSchedule(every, KHITMA_CYCLE_TYPE.AUTO_BOOK);
     // The khitma is complete: the next round starts at the rhythm's next time.
     const first = nextRoundAt(schedule, new Date());
     this.groupsApi.setSchedule(this.group.id, schedule, first);

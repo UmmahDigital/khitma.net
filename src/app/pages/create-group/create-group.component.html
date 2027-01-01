@@ -61,6 +61,9 @@
 
     @if (template === 'ramadan-daily') {
       <p class="template-note" [translate]="'ramadan.dailyNote'">تبدأ ختمة جديدة كل يوم تلقائيًا، ويُحجز لكل عضو الجزء الذي يلي جزءه، فيتنقّل بين الأجزاء يومًا بعد يوم.</p>
+      @if (startsOnText) {
+        <p class="template-note starts-on">🌙 {{ startsOnText }}</p>
+      }
     }
 
     <!-- Started from «ابدأ ختمة مثلها»: it repeats like the khitma it came from, unless the creator says no. -->

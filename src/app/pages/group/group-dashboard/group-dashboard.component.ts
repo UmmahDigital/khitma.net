@@ -16,7 +16,7 @@ import { SharingService } from '../../../sharing.service';
 import { ReferralService } from '../../../referral.service';
 import { ajzaCount, fill, inviteMessage } from '../../../share-messages';
 import { staleBookings } from '../../../booking-age';
-import { firstRoundAt, isRoundDue, RoundSchedule, savedScheduleText } from '../../../schedule';
+import { awaitedDay, firstRoundAt, isRoundDue, RoundSchedule, savedScheduleText } from '../../../schedule';
 import { startLikeParams } from '../../../start-like';
 import { arabicComma } from '../../../languages';
 import { ScheduleComponent, ScheduleDialogData } from '../../../dialog/schedule/schedule.component';
@@ -160,6 +160,7 @@ export class GroupDashboardComponent implements OnInit, OnDestroy {
       current: (this.group.schedule as RoundSchedule) ?? null,
       roundStartedAt: this.currentRoundStart(),
       complete: !!this.group.isDone?.(),
+      awaited: awaitedDay(this.group.startsOn),
     };
     this.dialog
       .open<ScheduleComponent, ScheduleDialogData, RoundSchedule | null>(ScheduleComponent, {
@@ -188,12 +189,16 @@ export class GroupDashboardComponent implements OnInit, OnDestroy {
 
   /** When a khitma that starts repeating first moves on by itself: not before its current round is half through. */
   private firstRound(schedule: RoundSchedule): Date | null {
-    return firstRoundAt(schedule, new Date(), { startedAt: this.currentRoundStart(), complete: this.group.isDone?.() });
+    return firstRoundAt(schedule, new Date(), {
+      startedAt: this.currentRoundStart(),
+      complete: this.group.isDone?.(),
+      awaited: awaitedDay(this.group.startsOn),
+    });
   }
 
   /** Booked a week or more ago and still not done: the admin can free them for others. */
   get staleCount(): number {
-    return this.group?.ajza ? staleBookings(this.group.ajza).length : 0;
+    return this.group?.ajza ? staleBookings(this.group.ajza, Date.now(), this.group.startsOn).length : 0;
   }
 
   get releaseStaleLabel(): string {

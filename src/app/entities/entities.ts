@@ -1,3 +1,5 @@
+import { isNamedIn } from '../organisers';
+
 export const NUM_OF_AJZA = 30;
 export const NUM_OF_PAGES = 604;
 
@@ -85,8 +87,10 @@ export class KhitmaGroup {
   /** For memorial and healing khitmas: رحمه/رحمها, شفاه/شفاها. */
   honoreeGender?: 'male' | 'female';
   /** Khitmas that repeat by themselves (see schedule.ts), and when the next round starts. */
-  schedule?: { every: 'day' | 'week' | 'month' | 'completion'; weekday?: number; cycleType: number } | null;
+  schedule?: { every: 'day' | 'week' | 'month' | 'completion'; weekday?: number; cycleType: number; hour?: number; zone?: string } | null;
   nextRoundAt?: { toMillis(): number; toDate(): Date } | null;
+  /** In a daily Ramadan khitma made before Ramadan: the day its first round begins (YYYY-MM-DD). People choose until then. */
+  startsOn?: string;
 
   public constructor(init?: Partial<KhitmaGroup>) {
     Object.assign(this, init);
@@ -101,7 +105,7 @@ export class KhitmaGroup {
     return (
       KhitmaGroup.refineOwnerName(username) ===
       KhitmaGroup.refineOwnerName(this.author) ||
-      this.admins?.includes(KhitmaGroup.refineOwnerName(username))
+      isNamedIn(this.admins, KhitmaGroup.refineOwnerName(username))
     );
   }
 

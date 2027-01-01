@@ -1,3 +1,4 @@
+import { localDate } from './deadline';
 import { Juz, JUZ_STATUS } from './entities/entities';
 
 // How long a juz has been booked, from its updatedAt (recorded since 2026-10; older bookings have no age).
@@ -23,7 +24,13 @@ export function bookingAgeText(days: number, translation: any, lang: string): st
   return `محجوز منذ ${days} يومًا`;
 }
 
-/** Booked ajza nobody has marked done for a week or more (only those whose booking time is known). */
-export function staleBookings(ajza: Juz[], now = Date.now()): Juz[] {
+/**
+ * Booked ajza nobody has marked done for a week or more (only those whose booking time is known). None during the first
+ * week of a khitma that waited for its first day (`startsOn`): they were booked early, to be read from then on.
+ */
+export function staleBookings(ajza: Juz[], now = Date.now(), startsOn?: string): Juz[] {
+  if (startsOn && now - localDate(startsOn).getTime() < STALE_AFTER_DAYS * DAY) {
+    return [];
+  }
   return (ajza ?? []).filter((juz) => juz.status === JUZ_STATUS.BOOKED && (bookedForDays(juz, now) ?? -1) >= STALE_AFTER_DAYS);
 }

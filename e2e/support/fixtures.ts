@@ -60,8 +60,10 @@ export interface SequentialGroupOptions {
   purpose?: string;
   honoreeGender?: 'male' | 'female';
   /** A khitma that repeats by itself, when its next round starts, and when past rounds were completed. */
-  schedule?: { every: string; weekday?: number; cycleType: number };
+  schedule?: { every: string; weekday?: number; cycleType: number; hour?: number; zone?: string };
   nextRoundAt?: Date;
+  /** The first day of a khitma that waits for it (YYYY-MM-DD). */
+  startsOn?: string;
   completedRounds?: Record<string, Date>;
   /** When the round under way started, and who started it ('admin' or 'schedule'). */
   roundStartedAt?: Date;
@@ -90,6 +92,7 @@ export async function createSequentialGroup(id: string, options: SequentialGroup
   if (options.honoreeGender !== undefined) doc.honoreeGender = options.honoreeGender;
   if (options.schedule !== undefined) doc.schedule = options.schedule;
   if (options.nextRoundAt !== undefined) doc.nextRoundAt = options.nextRoundAt;
+  if (options.startsOn !== undefined) doc.startsOn = options.startsOn;
   if (options.completedRounds !== undefined) doc.completedRounds = options.completedRounds;
   if (options.roundStartedAt !== undefined) doc.roundStartedAt = options.roundStartedAt;
   if (options.roundStartedBy !== undefined) doc.roundStartedBy = options.roundStartedBy;

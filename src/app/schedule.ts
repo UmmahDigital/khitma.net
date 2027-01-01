@@ -1,3 +1,4 @@
+import { localDate } from './deadline';
 import { Juz, JUZ_STATUS } from './entities/entities';
 import { intlLocale } from './languages';
 import { fill } from './share-messages';
@@ -9,6 +10,10 @@ import { fill } from './share-messages';
 // An admin can still start a round by hand: it stands in for the next automatic one (nextRoundAfterManualStart), so
 // the two never both move the khitma on. Daily rotation groups whose admin kept starting tomorrow's round at 18:00
 // after turning the repeat on saw it move on again at midnight, and their members' juz taken.
+//
+// A khitma keeps the clock of the phone its repeat was set on. The next start used to follow the clock of whoever
+// opened it first, and more than half of khitmas have members in several time zones: opened from Dubai, a family's
+// daily khitma moved on at 22:00 in Jerusalem, and again at midnight.
 
 export type RepeatEvery = 'day' | 'week' | 'month' | 'completion';
 
@@ -18,9 +23,30 @@ export interface RoundSchedule {
   weekday?: number;
   /** What a new round does with the ajza (KHITMA_CYCLE_TYPE); usually everyone gets their next juz. */
   cycleType: number;
+  /** The hour its rounds start at; midnight without one. */
+  hour?: number;
+  /** The time zone of the clock it keeps. Repeats set before January 2027 have none, and follow whoever opens them. */
+  zone?: string;
 }
 
 export const FRIDAY = 5;
+
+/**
+ * When the days of a daily khitma begin. At midnight, those who read at night, as most do in Ramadan, came to say that
+ * they had finished and found the next juz under «أتممت».
+ */
+export const DAY_STARTS_AT = 5;
+
+/** A repeat as it's set from now on; `zone` when the khitma already keeps a clock. */
+export function newSchedule(every: RepeatEvery, cycleType: number, weekday = FRIDAY, zone = phoneZone()): RoundSchedule {
+  return {
+    every,
+    ...(every === 'week' ? { weekday } : {}),
+    ...(every === 'day' ? { hour: DAY_STARTS_AT } : {}),
+    cycleType,
+    ...(every !== 'completion' && zone ? { zone } : {}),
+  };
+}
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -31,40 +57,98 @@ export const AFTER_COMPLETION_MS = 6 * HOUR;
 /** Half of each rhythm's round. */
 const HALF_ROUND_MS: Record<Exclude<RepeatEvery, 'completion'>, number> = { day: 12 * HOUR, week: 3.5 * DAY, month: 15 * DAY };
 
-/** When the next round starts: the first such midnight (local time) after `after`. Null for "after completion". */
+function phoneZone(): string | undefined {
+  return new Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
+const clocks = new Map<string, Intl.DateTimeFormat | null>();
+
+/** Null for a time zone this browser doesn't know. */
+function clockIn(zone: string): Intl.DateTimeFormat | null {
+  if (!clocks.has(zone)) {
+    let clock: Intl.DateTimeFormat | null = null;
+    try {
+      clock = new Intl.DateTimeFormat('en-US', {
+        timeZone: zone, hour12: false, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
+      });
+    } catch {
+      // This phone's own clock, then.
+    }
+    clocks.set(zone, clock);
+  }
+  return clocks.get(zone);
+}
+
+/** How far ahead of UTC clocks in `zone` are at that moment; this phone's clock without one. */
+function offsetMs(at: Date, zone?: string): number {
+  const clock = zone ? clockIn(zone) : null;
+  if (!clock) {
+    return -at.getTimezoneOffset() * 60_000;
+  }
+  const read = Object.fromEntries(clock.formatToParts(at).map(({ type, value }) => [type, Number(value)]));
+  // Some browsers call midnight 24:00.
+  return Date.UTC(read.year, read.month - 1, read.day, read.hour % 24, read.minute, read.second) - Math.floor(at.getTime() / 1000) * 1000;
+}
+
+/** The moment clocks in `zone` read what `reading` has in its UTC fields. */
+function momentOf(reading: Date, zone?: string): Date {
+  const near = new Date(reading.getTime() - offsetMs(reading, zone));
+  // Looked up again from there: clocks may go forward or back between the two.
+  return new Date(reading.getTime() - offsetMs(near, zone));
+}
+
+/** When the next round starts: the first such moment after `after`, by the khitma's clock. Null for "after completion". */
 export function nextRoundAt(schedule: RoundSchedule, after: Date): Date | null {
   if (schedule.every === 'completion') {
     return null;
   }
-  const next = new Date(after.getFullYear(), after.getMonth(), after.getDate());
-  if (schedule.every === 'day') {
-    next.setDate(next.getDate() + 1);
-  } else if (schedule.every === 'week') {
-    next.setDate(next.getDate() + (((schedule.weekday ?? FRIDAY) - next.getDay() + 7) % 7 || 7));
-  } else {
-    next.setMonth(next.getMonth() + 1, 1);
+  const now = new Date(after.getTime() + offsetMs(after, schedule.zone));
+  const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), schedule.hour ?? 0));
+  if (schedule.every === 'week') {
+    next.setUTCDate(next.getUTCDate() + (((schedule.weekday ?? FRIDAY) - next.getUTCDay() + 7) % 7));
+  } else if (schedule.every === 'month') {
+    next.setUTCDate(1);
   }
-  return next;
+  if (next <= now) {
+    if (schedule.every === 'month') {
+      next.setUTCMonth(next.getUTCMonth() + 1);
+    } else {
+      next.setUTCDate(next.getUTCDate() + (schedule.every === 'week' ? 7 : 1));
+    }
+  }
+  return momentOf(next, schedule.zone);
 }
 
 /**
  * The next automatic start once an admin starts a round by hand: the round they started stands in for the one that
  * was coming (or that was due and hadn't started yet), so the khitma moves on once, and the admin's own rhythm comes
- * first; the repeat only steps in on a day they don't start it.
+ * first; the repeat only steps in on a day they don't start it. It doesn't stand in for one further off: a khitma that
+ * waits for Ramadan still begins with it, whatever was started before.
  */
 export function nextRoundAfterManualStart(schedule: RoundSchedule, pending: Date | null, now: Date): Date | null {
-  return nextRoundAt(schedule, pending && pending > now ? pending : now);
+  const next = nextRoundAt(schedule, now);
+  return pending && next && pending > next ? pending : nextRoundAt(schedule, pending && pending > now ? pending : now);
+}
+
+/** The day a khitma waits for before its first round begins (`startsOn`, YYYY-MM-DD), until it comes. */
+export function awaitedDay(startsOn: string | null | undefined, now = new Date()): Date | null {
+  const day = startsOn ? localDate(startsOn) : null;
+  return day && day > now ? day : null;
 }
 
 /**
  * The first automatic start once a khitma starts repeating: the next one of its rhythm, unless the khitma under way
  * started less than half a round before it. An admin who started tomorrow's round at 18:00 and then turned on «كل
- * يوم» would otherwise see it move on again at midnight; a khitma created at 23:00 would last an hour. A completed
- * khitma has nothing to protect.
+ * يوم» would otherwise see it move on again that night; a khitma created at 23:00 would last a few hours. A completed
+ * khitma has nothing to protect. One that waits for its first day (`awaited`, see awaitedDay) begins then.
  */
-export function firstRoundAt(schedule: RoundSchedule, now: Date, current?: { startedAt?: Date | null; complete?: boolean }): Date | null {
-  let next = nextRoundAt(schedule, now);
-  const startedAt = current?.startedAt;
+export function firstRoundAt(
+  schedule: RoundSchedule,
+  now: Date,
+  current?: { startedAt?: Date | null; complete?: boolean; awaited?: Date | null }
+): Date | null {
+  let next = nextRoundAt(schedule, current?.awaited ?? now);
+  const startedAt = current?.awaited ?? current?.startedAt;
   if (!next || !startedAt || current.complete || schedule.every === 'completion') {
     return next;
   }
@@ -122,11 +206,8 @@ export function scheduleFromParams(params: Record<string, string | undefined>): 
   if (!['day', 'week', 'month', 'completion'].includes(every) || !Number.isInteger(cycleType) || cycleType < 1 || cycleType > 4) {
     return null;
   }
-  if (every !== 'week') {
-    return { every, cycleType };
-  }
   const weekday = Number(params['weekday'] ?? FRIDAY);
-  return Number.isInteger(weekday) && weekday >= 0 && weekday <= 6 ? { every, weekday, cycleType } : null;
+  return Number.isInteger(weekday) && weekday >= 0 && weekday <= 6 ? newSchedule(every, cycleType, weekday) : null;
 }
 
 /** "كل يوم", "كل أسبوع، يوم: الجمعة", "أوّل كل شهر", "بعد اكتمال كل ختمة". */
@@ -151,13 +232,13 @@ function weekdayName(weekday: number, lang: string): string {
 }
 
 /**
- * What turning the repeat on will do, in one sentence: «مع بداية كل يوم تبدأ ختمة جديدة تلقائيًا: ينتقل كل عضو إلى الجزء
- * الذي يلي جزءه، أتمّه أم لم يتمّه. لا حاجة لبدئها بنفسك.» Admins who turned it on kept starting rounds themselves.
+ * What turning the repeat on will do, in one sentence: «كل يوم الساعة 05:00 تبدأ ختمة جديدة تلقائيًا: ينتقل كل عضو إلى
+ * الجزء الذي يلي جزءه، أتمّه أم لم يتمّه. لا حاجة لبدئها بنفسك.» Admins who turned it on kept starting rounds themselves.
  */
 export function describeSchedule(schedule: RoundSchedule, translation: any, lang: string): string {
   const t = translation?.schedule ?? {};
   const rules: Record<RepeatEvery, string> = {
-    day: t.ruleDay || 'مع بداية كل يوم',
+    day: fill(t.ruleDay || 'كل يوم الساعة {time}', { time: timeText(new Date(2026, 0, 1, schedule.hour ?? 0), lang) }),
     week: fill(t.ruleWeek || 'مع بداية يوم {weekday} من كل أسبوع', { weekday: weekdayName(schedule.weekday ?? FRIDAY, lang) }),
     month: t.ruleMonth || 'مع بداية أوّل يوم من كل شهر',
     completion: t.ruleCompletion || 'بعد ستّ ساعات من اكتمال كل ختمة',
@@ -196,8 +277,18 @@ export function repeatText(
 }
 
 /**
- * After saving: «تمّ الحفظ. تبدأ الختمة التالية تلقائيًا الليلة عند منتصف الليل، فلا حاجة لبدئها بنفسك.», or that rounds
- * now start only by hand.
+ * In a daily Ramadan khitma made before Ramadan, until it comes: «تبدأ الختمة الأولى مع رمضان (المتوقّع يوم الاثنين 8/2)،
+ * ويمكن اختيار الأجزاء من الآن.» Expected, because the moon may be sighted a day later than the calendar says.
+ */
+export function awaitingText(startsOn: string | null | undefined, translation: any, lang: string, now = new Date()): string | null {
+  const day = awaitedDay(startsOn, now);
+  const text = translation?.ramadan?.startsOn || 'تبدأ الختمة الأولى مع رمضان (المتوقّع يوم {date})، ويمكن اختيار الأجزاء من الآن.';
+  return day ? fill(text, { date: dateText(day, lang) }) : null;
+}
+
+/**
+ * After saving: «تمّ الحفظ. تبدأ الختمة التالية تلقائيًا غدًا الساعة 05:00، فلا حاجة لبدئها بنفسك.», or that rounds now
+ * start only by hand.
  */
 export function savedScheduleText(schedule: RoundSchedule | null, first: Date | null, translation: any, lang: string, now = new Date()): string {
   const t = translation?.schedule ?? {};

@@ -1,4 +1,4 @@
-import { firstFridayAfterRamadan, hijri, isAfterRamadanPromptTime, isRamadanSeason, ramadanLastDay } from './ramadan';
+import { comingRamadan, firstFridayAfterRamadan, hijri, isAfterRamadanPromptTime, isRamadanSeason, ramadanLastDay } from './ramadan';
 
 // Umm al-Qura: Ramadan 1447 is 18 Feb - 19 Mar 2026 (Eid on Friday 20 Mar); Ramadan 1448 is 8 Feb - 8 Mar 2027.
 const noon = (year: number, month: number, day: number) => new Date(year, month - 1, day, 12);
@@ -13,6 +13,14 @@ describe('Ramadan dates', () => {
     expect(isRamadanSeason(noon(2026, 2, 3))).toBe(true); // 15 Sha'ban
     expect(isRamadanSeason(noon(2026, 3, 19))).toBe(true); // 30 Ramadan
     expect(isRamadanSeason(noon(2026, 3, 20))).toBe(false); // Eid
+  });
+
+  it('finds the first day of the coming one, in the two months before it', () => {
+    expect(comingRamadan(noon(2027, 1, 1))).toEqual(new Date(2027, 1, 8)); // Rajab
+    expect(comingRamadan(noon(2027, 1, 24))).toEqual(new Date(2027, 1, 8)); // 16 Sha'ban
+    expect(comingRamadan(noon(2027, 2, 7))).toEqual(new Date(2027, 1, 8)); // the eve
+    expect(comingRamadan(noon(2027, 2, 8))).toBeNull(); // 1 Ramadan
+    expect(comingRamadan(noon(2026, 10, 28))).toBeNull();
   });
 
   it('finds the last day of this Ramadan, or of the next one', () => {
