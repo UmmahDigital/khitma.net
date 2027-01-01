@@ -109,7 +109,7 @@ export class GroupJoinComponent implements OnInit {
 
         this.saving = index;
         this.localDB.joinGroup(this.group.id, owner);
-        this.groupsApi.updateJuz(this.group.id, index, owner, JUZ_STATUS.DONE, round).then(
+        this.groupsApi.updateAjza(this.group.id, [{ index, owner, status: JUZ_STATUS.DONE, was: owner }], round).then(
           () => {
             const event = { group_id: this.group.id, group_type: 'SEQUENTIAL', cycle: round };
             this.$gaService.send('juz_done', event);
@@ -119,7 +119,7 @@ export class GroupJoinComponent implements OnInit {
             }
             open({ finishedJuz: index });
           },
-          // Refused: a new round has begun. The khitma's page says so, and which juz is hers now.
+          // Refused: a new round has begun, or the juz is someone else's by now. The khitma's page says so.
           () => open({ finishJuz: index, round })
         );
       });

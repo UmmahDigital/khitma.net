@@ -58,6 +58,14 @@ export function watchDoc<T = any>(ref: DocumentReference, idField?: string, onUn
   );
 }
 
+/**
+ * Firestore listens again at once. After a loss of connection that the phone didn't notice, it waits up to a minute
+ * before it tries, and the page shows what it knew before; this event, which phones send when they do notice, ends that.
+ */
+export function listenAgain(win: Window = window): void {
+  win.dispatchEvent(new Event('online'));
+}
+
 /** Live query results, like AngularFire's collection `valueChanges()`. */
 export function watchQuery<T = any>(query: Query, idField?: string): Observable<T[]> {
   return new Observable<T[]>((subscriber) =>

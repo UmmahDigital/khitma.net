@@ -6,7 +6,7 @@ service cloud.firestore {
 
     match /groups/{groupId} {
       allow get, create;
-      allow update: if !juzChangeForAnEndedRound() && !olderAppWritesOverAName();
+      allow update: if !juzChangeForAnEndedRound() && !takesAnotherReadersJuz() && !olderAppWritesOverAName();
     }
 
     // The worldwide khitmas' counters.
@@ -32,6 +32,54 @@ service cloud.firestore {
     function juzChangeForAnEndedRound() {
       return request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastJuzUpdate'])
         && request.resource.data.lastJuzUpdate.round != request.resource.data.get('cycle', 0);
+    }
+
+    // Two people take the same free juz at once, or one does on a page that hasn't heard that it was taken: the second
+    // name would replace the first. With every juz change, the app also sends whose each of its ajza was on the screen
+    // (lastJuzUpdate.was, by its key in ajza, '' for a free one; since January 2027): none may be another reader's now.
+    // One freed meanwhile is nobody's: its reader may still finish it. Ajza are a map by '0' to '29', or a list in the
+    // oldest format.
+    function takesAnotherReadersJuz() {
+      let was = request.resource.data.get('lastJuzUpdate', {}).get('was', null);
+      let ajza = resource.data.get('ajza', {});
+      return was is map && request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastJuzUpdate'])
+        && (ajza is map
+          ? someAreAnotherReaders(namesIn(ajza), was)
+          : was.size() == 1 && !(ajza[int(was.keys()[0])].get('owner', '') in ['', was.values()[0]]));
+    }
+
+    // Rules have no loops, and a request may evaluate at most 1,000 expressions. All the names are compared in one step,
+    // which takes the same for one juz as for 30; looking at them one by one took too many for 30.
+    function someAreAnotherReaders(names, was) {
+      return !names.diff(was).changedKeys().hasOnly(names.diff(noNames()).unchangedKeys());
+    }
+
+    function namesIn(ajza) {
+      return {
+        '0': ajza.get('0', {}).get('owner', ''), '1': ajza.get('1', {}).get('owner', ''),
+        '2': ajza.get('2', {}).get('owner', ''), '3': ajza.get('3', {}).get('owner', ''),
+        '4': ajza.get('4', {}).get('owner', ''), '5': ajza.get('5', {}).get('owner', ''),
+        '6': ajza.get('6', {}).get('owner', ''), '7': ajza.get('7', {}).get('owner', ''),
+        '8': ajza.get('8', {}).get('owner', ''), '9': ajza.get('9', {}).get('owner', ''),
+        '10': ajza.get('10', {}).get('owner', ''), '11': ajza.get('11', {}).get('owner', ''),
+        '12': ajza.get('12', {}).get('owner', ''), '13': ajza.get('13', {}).get('owner', ''),
+        '14': ajza.get('14', {}).get('owner', ''), '15': ajza.get('15', {}).get('owner', ''),
+        '16': ajza.get('16', {}).get('owner', ''), '17': ajza.get('17', {}).get('owner', ''),
+        '18': ajza.get('18', {}).get('owner', ''), '19': ajza.get('19', {}).get('owner', ''),
+        '20': ajza.get('20', {}).get('owner', ''), '21': ajza.get('21', {}).get('owner', ''),
+        '22': ajza.get('22', {}).get('owner', ''), '23': ajza.get('23', {}).get('owner', ''),
+        '24': ajza.get('24', {}).get('owner', ''), '25': ajza.get('25', {}).get('owner', ''),
+        '26': ajza.get('26', {}).get('owner', ''), '27': ajza.get('27', {}).get('owner', ''),
+        '28': ajza.get('28', {}).get('owner', ''), '29': ajza.get('29', {}).get('owner', '')
+      };
+    }
+
+    function noNames() {
+      return {
+        '0': '', '1': '', '2': '', '3': '', '4': '', '5': '', '6': '', '7': '', '8': '', '9': '',
+        '10': '', '11': '', '12': '', '13': '', '14': '', '15': '', '16': '', '17': '', '18': '', '19': '',
+        '20': '', '21': '', '22': '', '23': '', '24': '', '25': '', '26': '', '27': '', '28': '', '29': ''
+      };
     }
 
     // Versions of the app from before 7 November 2026, still open on some phones, don't send their round, and change

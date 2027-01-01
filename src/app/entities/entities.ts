@@ -53,6 +53,11 @@ export class Juz {
   }
 }
 
+/** Whose juz it is; '' for a free one, whatever name it once held. The rules see it the same way (firestore.rules). */
+export function readerOf(juz: Partial<Juz> | null | undefined): string {
+  return (juz?.status && juz.owner) || '';
+}
+
 export class KhitmaGroup {
   id?: string;
   title?: string;

@@ -1,8 +1,14 @@
 import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
-import { Juz, JUZ_STATUS } from '../../entities/entities';
+import { Juz, JUZ_STATUS, readerOf } from '../../entities/entities';
 import { CommonService } from '../../service/common.service';
 import { AGE_SHOWN_FROM_DAYS, bookedForDays, bookingAgeText } from '../../booking-age';
 import { fill } from '../../share-messages';
+
+/** A juz with the name an admin gave it, and whose it was when they began typing ('' for a free one). */
+export interface JuzRename {
+  juz: Juz;
+  was: string;
+}
 
 @Component({
     selector: 'app-juz',
@@ -19,13 +25,14 @@ export class JuzComponent implements OnInit, OnChanges {
   @Input() isEditMode?: boolean;
 
   @Output() onJuzSelection?= new EventEmitter<Juz>();
-  @Output() onEdited?= new EventEmitter<Juz>();
+  @Output() onEdited?= new EventEmitter<JuzRename>();
 
   stateName: string;
   msg: string;
   cssClasses: string;
 
   updatedOwner: string;
+  private typedOver = '';
   /** For admins: how long this juz has been booked ("محجوز منذ 9 أيام"), once it's been a while. */
   ageText: string = null;
 
@@ -44,15 +51,19 @@ export class JuzComponent implements OnInit, OnChanges {
     if (changes['juz']?.firstChange) {
       return;
     }
-    const previous: Juz | undefined = changes['juz']?.previousValue;
-    const typing = this.updatedOwner !== (previous ?? this.juz).owner;
-    this.refresh(typing);
+    this.refresh(this.isTypedOver(changes['juz']?.previousValue ?? this.juz));
+  }
+
+  /** Whether the field holds another name than the juz has: one the admin is typing, or hasn't saved. */
+  isTypedOver(juz = this.juz): boolean {
+    return (this.updatedOwner || '') !== (juz.owner || '');
   }
 
   private refresh(keepTyping = false): void {
 
-    if (!keepTyping) {
+    if (!keepTyping || !this.isTypedOver()) {
       this.updatedOwner = this.juz.owner;
+      this.typedOver = readerOf(this.juz);
     }
 
     switch (this.juz.status) {
@@ -95,7 +106,7 @@ export class JuzComponent implements OnInit, OnChanges {
 
   /** The keyboard's «done» saves too, and closes the keyboard. */
   saveOnEnter(event: Event) {
-    if (this.updatedOwner != this.juz.owner) {
+    if (this.isTypedOver()) {
       this.updateOwner(this.updatedOwner);
     }
     (event.target as HTMLInputElement).blur();
@@ -104,9 +115,12 @@ export class JuzComponent implements OnInit, OnChanges {
   /** Sends the juz with its new name; the juz shown stays as it is until the khitma has the change. */
   updateOwner(newOwner: string) {
 
+    // Keyboards add a space after a word they suggest. It isn't saved, and left here it looked like a name still to save.
+    newOwner = this.updatedOwner = (newOwner || '').trim();
+
     const status = this.juz.status == JUZ_STATUS.IDLE && newOwner != "" ? JUZ_STATUS.BOOKED : this.juz.status;
 
-    this.onEdited.emit(new Juz({ ...this.juz, owner: newOwner, status }));
+    this.onEdited.emit({ juz: new Juz({ ...this.juz, owner: newOwner, status }), was: this.typedOver });
 
   }
 
