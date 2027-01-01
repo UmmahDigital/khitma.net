@@ -25,7 +25,7 @@
             <span class="booking-age">{{ ageText }}</span>
           }
         </div>
-        @if (updatedOwner !=  juz.owner) {
+        @if (isTypedOver()) {
           <button type="button" mat-flat-button class="save-name" (click)="updateOwner(updatedOwner)"><span [translate]="'dialog.add'">حفظ</span></button>
         }
       </div>

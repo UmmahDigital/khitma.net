@@ -8,10 +8,11 @@ import {
   KHITMA_GROUP_TYPE,
   KhitmaGroup_SameTask,
   KhitmaGroup_Sequential,
+  readerOf,
 } from './entities/entities';
 
-import { forkJoin, from, merge, Observable, of, Subject, Subscription } from 'rxjs';
-import { catchError, map, switchMap, take } from 'rxjs/operators';
+import { defer, forkJoin, from, merge, Observable, of, Subject, Subscription } from 'rxjs';
+import { catchError, map, startWith, switchMap, take } from 'rxjs/operators';
 import {
   addDoc,
   collection,
@@ -27,9 +28,24 @@ import {
   Timestamp,
   updateDoc,
 } from 'firebase/firestore';
-import { FIRESTORE, watchDoc } from './firestore';
+import { FIRESTORE, listenAgain, watchDoc } from './firestore';
 import { firstRoundAt, isRoundDue, nextRoundAfterManualStart, nextRoundAt, RoundSchedule } from './schedule';
 import { LocalDatabaseService } from './local-database.service';
+
+/** What a juz becomes, and whose it `was` on the screen ('' for a free one). */
+export interface JuzChange {
+  index: number;
+  owner: string;
+  status: number;
+  was: string;
+}
+
+/** Changes to these ajza were refused, because their round has ended or they are other readers' by now. */
+export class ChangeRefused extends Error {
+  constructor(readonly because: 'round' | 'reader', readonly ajza: number[]) {
+    super(`juz change refused: ${because}`);
+  }
+}
 
 @Injectable({
   providedIn: 'root',
@@ -38,6 +54,8 @@ export class KhitmaGroupService {
   private _currentGroup = new Subject();
   private _currentGroupObj: KhitmaGroup = null;
   private _currentGroupWatch: Subscription | null = null;
+  /** The current group as last heard of; null until it is. */
+  private _currentGroupKnown: KhitmaGroup | null = null;
 
   /** Whether the current group can't be reached yet: no connection, and no copy on this phone. It opens once it can. */
   readonly unreachable = signal(false);
@@ -67,6 +85,7 @@ export class KhitmaGroupService {
     // One khitma at a time: a change in the one left behind used to take over the page of the one open now, and
     // «أتممت» there marked the wrong khitma's juz.
     const leftBehind = this._currentGroupWatch;
+    this._currentGroupKnown = null;
     this.unreachable.set(false);
     this._currentGroupWatch = watchDoc(this.groupDoc(groupId), 'id', () => this.unreachable.set(true))
       .subscribe((group: any) => {
@@ -82,7 +101,7 @@ export class KhitmaGroupService {
           group.ajza = KhitmaGroup_Sequential.convertAjzaToArray(group.ajza);
         }
 
-        this._currentGroupObj = group;
+        this._currentGroupObj = this._currentGroupKnown = group;
         this._currentGroup.next(this._currentGroupObj);
       });
     leftBehind?.unsubscribe();
@@ -90,8 +109,12 @@ export class KhitmaGroupService {
     return this.getGroupDetailsOnce(groupId);
   }
 
-  public getCurrentGroup() {
-    return this._currentGroup;
+  /**
+   * The current group as it changes, beginning with what is known of it: the khitma's page, opened from the reminder's
+   * list of names after its last change, stayed empty until the next one.
+   */
+  public getCurrentGroup(): Observable<any> {
+    return defer(() => (this._currentGroupKnown ? this._currentGroup.pipe(startWith(this._currentGroupKnown)) : this._currentGroup));
   }
 
   /** A group as it changes, without making it the current group (the big screen, group-screen.component.ts). */
@@ -213,32 +236,75 @@ export class KhitmaGroupService {
   // ******** SEQUENTIAL KHITMA
 
   /**
-   * Books, finishes, frees or renames one juz. `round` is the round the person saw when they acted (the current
-   * one by default): a change made on a page that still showed an earlier round is refused by the rules
-   * (firestore.rules) instead of landing on another reader's juz in the round that replaced it. Resolves once the
-   * server has the change, which can be much later offline; rejects with `permission-denied` when it was refused.
+   * Books, finishes, frees or renames ajza. `round` is the round the person saw when they acted: a change made on a page
+   * that still showed an earlier round is refused by the rules (firestore.rules) instead of landing on another reader's
+   * juz in the round that replaced it. So is a change to a juz that is another reader's by now; the others with it are
+   * saved. Resolves once the server has the changes, which can be much later offline; rejects with ChangeRefused when
+   * it refused some.
    */
-  updateJuz(groupId, juzIndex, ownerName, juzStatus, round?: number): Promise<void> {
-    if (juzIndex == null) {
-      return Promise.resolve(); // [todo]: handle error
+  updateAjza(groupId: string, changes: JuzChange[], round: number): Promise<void> {
+    const saved = this.saveAjza(groupId, changes, round);
+    const finished = changes.filter((juz) => juz.status == JUZ_STATUS.DONE).length;
+    if (finished) {
+      this.updateGlobalKhitaCounter('ramadan2021', 'totalAjzaCounter', finished);
     }
-    return this.updateAjza(groupId, [{ index: juzIndex, owner: ownerName, status: juzStatus }], round);
+    return saved;
   }
 
-  /** The same for several ajza, in one write: all of them change, or none when the round has ended. */
-  updateAjza(groupId, changes: { index: number; owner: string; status: number }[], round?: number): Promise<void> {
-    let currentSequentialKhitma = <KhitmaGroup_Sequential>this._currentGroupObj;
-
-    if (!groupId) {
-      groupId = this._currentGroupObj.id;
+  private async saveAjza(groupId: string, changes: JuzChange[], round: number): Promise<void> {
+    const refused: JuzChange[] = [];
+    // As the page shows them; after a refusal, as the server has them (she may be in another khitma by then).
+    let { ajza } = <KhitmaGroup_Sequential>this._currentGroupObj;
+    let listed = !this._isV2Api;
+    for (let left = changes, tries = 3; left.length; tries--) {
+      try {
+        await this.writeAjza(groupId, left, round, ajza, listed);
+        break;
+      } catch (error) {
+        if (error?.code !== 'permission-denied') {
+          throw error;
+        }
+        // The page hadn't heard of it: it may still show what it knew before the connection was lost.
+        listenAgain();
+        const now = await this.onServer(groupId);
+        if (now && (now.cycle || 0) !== round) {
+          throw new ChangeRefused('round', left.map(({ index }) => index));
+        }
+        const stored = ({ index }: JuzChange): Juz | undefined => now?.ajza?.[index];
+        // Not those already as wanted: a poor connection can send a change twice, and some have the khitma open on two
+        // phones, where a juz she takes here may be hers already, or even finished.
+        left = left.filter((change) => {
+          const status = stored(change)?.status || 0;
+          return readerOf(stored(change)) !== readerOf(change) || (change.was ? status !== change.status : status < change.status);
+        });
+        const taken = left.filter((change) => !now || tries === 1 || !['', change.was].includes(readerOf(stored(change))));
+        refused.push(...taken);
+        // The others again, with the names as stored: a free juz from years ago can still hold one, or null.
+        left = left
+          .filter((change) => !taken.includes(change))
+          .map((change) => ({ ...change, was: stored(change)?.owner === undefined ? '' : stored(change).owner }));
+        listed = Array.isArray(now?.ajza);
+        ajza = listed ? now.ajza : KhitmaGroup_Sequential.convertAjzaToArray(now?.ajza);
+      }
     }
+    if (refused.length) {
+      throw new ChangeRefused('reader', refused.map(({ index }) => index));
+    }
+  }
 
-    round = round ?? (currentSequentialKhitma.cycle || 0);
+  /** A khitma as the server has it, whatever this page has heard (`getDoc` answers with that); null without an answer. */
+  private async onServer(groupId: string): Promise<any> {
+    let data = null;
+    await runTransaction(this.db, async (transaction) => {
+      data = (await transaction.get(this.groupDoc(groupId))).data();
+    }).catch(() => {});
+    return data;
+  }
 
-    // [todo]: might need to change code below when supporting multigroup
-
+  /** In one write: all of them change, or none. `listed`: stored as a list, the oldest format, which is written whole. */
+  private writeAjza(groupId: string, changes: JuzChange[], round: number, ajza: Juz[], listed: boolean): Promise<void> {
     for (const { index, owner, status } of changes) {
-      currentSequentialKhitma.ajza[index] = {
+      ajza[index] = {
         index,
         status,
         owner: status == JUZ_STATUS.IDLE ? '' : owner || '',
@@ -247,36 +313,32 @@ export class KhitmaGroupService {
 
     // When the last juz is done, the round is recorded as completed, in the same write.
     const completedRound = changes.some((juz) => juz.status == JUZ_STATUS.DONE) &&
-      currentSequentialKhitma.ajza.every((juz) => juz.status == JUZ_STATUS.DONE)
+      ajza.every((juz) => juz.status == JUZ_STATUS.DONE)
       ? { ['completedRounds.' + round]: serverTimestamp() }
       : {};
-    const guard = { lastJuzUpdate: { round, at: serverTimestamp() } };
+    const was = Object.fromEntries(changes.map((juz) => [juz.index, juz.was]));
+    const guard = { lastJuzUpdate: { round, at: serverTimestamp(), was } };
 
     let saved: Promise<void>;
-    if (this._isV2Api) {
+    if (!listed) {
       let updatedObj = {};
       // updatedAt: when this juz last changed, e.g. how long a booking has been waiting.
       for (const { index } of changes) {
-        updatedObj['ajza.' + index] = { ...currentSequentialKhitma.ajza[index], updatedAt: serverTimestamp() };
+        updatedObj['ajza.' + index] = { ...ajza[index], updatedAt: serverTimestamp() };
       }
 
       saved = updateDoc(this.groupDoc(groupId), { ...updatedObj, ...completedRound, ...guard });
     } else {
       // LEGACY CODE
-      saved = updateDoc(this.groupDoc(groupId), { ajza: currentSequentialKhitma.ajza, ...completedRound, ...guard });
+      saved = updateDoc(this.groupDoc(groupId), { ajza, ...completedRound, ...guard });
     }
 
     // update also in the pesonal khitma
     const username = this.localDB.getUsername(groupId);
     for (const { index, owner } of changes) {
       if (owner == username) {
-        this.localDB.updateMyPersonalKhitmahJuz(currentSequentialKhitma.ajza[index]);
+        this.localDB.updateMyPersonalKhitmahJuz(ajza[index]);
       }
-    }
-
-    const finished = changes.filter((juz) => juz.status == JUZ_STATUS.DONE).length;
-    if (finished) {
-      this.updateGlobalKhitaCounter('ramadan2021', 'totalAjzaCounter', finished);
     }
 
     return saved;

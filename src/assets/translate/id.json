@@ -189,6 +189,8 @@
     "releaseYes": "Jadikan tersedia",
     "roundMoved": "Khataman baru sudah dimulai, jadi perubahan pada juz {juz} tidak disimpan.",
     "roundMovedMine": "Khataman baru sudah dimulai, jadi perubahan pada juz {juz} tidak disimpan. Juz Anda di khataman ini: {mine}.",
+    "juzTaken": "Juz {juz} baru saja diambil orang lain. Pilih juz lain.",
+    "readerChanged": "Juz {juz} sekarang milik orang lain, jadi perubahan Anda tidak disimpan.",
     "isThisYourName": "Apakah nama Anda tertulis seperti ini di khataman?",
     "noJuzTitle": "Tidak ada juz atas nama “{name}” di khataman ini",
     "noJuzText": "Mungkin nama Anda ditulis dengan cara lain.",

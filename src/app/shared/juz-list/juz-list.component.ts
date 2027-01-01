@@ -1,6 +1,7 @@
 import { Component, OnInit, Input, Output, EventEmitter, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 
 import { Juz, JUZ_STATUS } from '../../entities/entities';
+import { JuzRename } from '../juz/juz.component';
 
 @Component({
     selector: 'app-juz-list',
@@ -16,7 +17,7 @@ export class JuzListComponent implements OnInit {
   @Input() myAjzaIndexes?: number[];
   @Input() allowEdit?: boolean;
 
-  @Output() onEdited?= new EventEmitter<Juz>();
+  @Output() onEdited?= new EventEmitter<JuzRename>();
   @Output() onJuzSelection?= new EventEmitter<Juz>();
 
 
@@ -29,8 +30,8 @@ export class JuzListComponent implements OnInit {
     this.onJuzSelection.emit(juz);
   }
 
-  juzEdited(juz: Juz) {
-    this.onEdited.emit(juz);
+  juzEdited(rename: JuzRename) {
+    this.onEdited.emit(rename);
   }
 
 }

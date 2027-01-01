@@ -64,11 +64,16 @@ export async function getDoc<T = Record<string, any>>(path: string): Promise<(T 
 }
 
 export async function listDocs(collection: string): Promise<Array<Record<string, any>>> {
-  const res = await fetch(`${DOCUMENTS}/${collection}?pageSize=300`, { headers: ADMIN_HEADERS });
-  if (!res.ok) throw new Error(`listDocs(${collection}) failed: ${res.status} ${await res.text()}`);
-  const json = await res.json();
-  return (json.documents ?? []).map((doc: any) => ({
-    id: String(doc.name).split('/').pop(),
-    ...fromFields(doc.fields ?? {}),
-  }));
+  const docs: Array<Record<string, any>> = [];
+  let pageToken = '';
+  do {
+    const res = await fetch(`${DOCUMENTS}/${collection}?pageSize=300&pageToken=${encodeURIComponent(pageToken)}`, { headers: ADMIN_HEADERS });
+    if (!res.ok) throw new Error(`listDocs(${collection}) failed: ${res.status} ${await res.text()}`);
+    const json = await res.json();
+    for (const doc of json.documents ?? []) {
+      docs.push({ id: String(doc.name).split('/').pop(), ...fromFields(doc.fields ?? {}) });
+    }
+    pageToken = json.nextPageToken ?? '';
+  } while (pageToken);
+  return docs;
 }

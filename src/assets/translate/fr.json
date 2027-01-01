@@ -189,6 +189,8 @@
     "releaseYes": "Libérer le juz",
     "roundMoved": "Une nouvelle khitma a commencé : la modification du juz {juz} n’a pas été enregistrée.",
     "roundMovedMine": "Une nouvelle khitma a commencé : la modification du juz {juz} n’a pas été enregistrée. Votre juz y est le {mine}.",
+    "juzTaken": "Quelqu’un vient de prendre le juz {juz}. Choisissez-en un autre.",
+    "readerChanged": "Le juz {juz} est maintenant à quelqu’un d’autre : votre modification n’a pas été enregistrée.",
     "isThisYourName": "Votre nom est-il écrit ainsi dans la khitma ?",
     "noJuzTitle": "Aucun juz au nom de « {name} » dans cette khitma",
     "noJuzText": "Votre nom est peut-être écrit autrement.",

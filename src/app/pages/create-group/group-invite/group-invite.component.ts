@@ -8,7 +8,7 @@ import { LocalDatabaseService } from '../../../local-database.service';
 import { SharingService } from '../../../sharing.service';
 import { ReferralService } from '../../../referral.service';
 import { fill, inviteMessage } from '../../../share-messages';
-import { KhitmaGroupService } from '../../../khitma-group.service';
+import { ChangeRefused, KhitmaGroupService } from '../../../khitma-group.service';
 import { CommonService } from '../../../service/common.service';
 import { SharedModule } from '../../../modules/shared.module';
 import { QrCodeComponent } from '../../../shared/qr-code/qr-code.component';
@@ -113,7 +113,16 @@ export class GroupInviteComponent implements OnInit, OnDestroy {
     }
     this.takenJuz = index;
     this.analytics.send('juz_selected', { source: 'invite', group_id: this.group.id });
-    this.groupsApi.updateJuz(this.group.id, index, this.username, JUZ_STATUS.BOOKED);
+    const change = { index, owner: this.username, status: JUZ_STATUS.BOOKED, was: '' };
+    this.groupsApi.updateAjza(this.group.id, [change], this.group.cycle || 0).catch((error) => {
+      if (!(error instanceof ChangeRefused)) {
+        throw error;
+      }
+      // Someone who already had the link was quicker: the next free juz is offered.
+      this.takenJuz = null;
+      const taken = this.common.translation.sequential?.juzTaken || 'سبقك قارئ آخر إلى الجزء {juz}. اختر جزءًا آخر.';
+      this.alert.show(fill(taken, { juz: index + 1 }), 8000);
+    });
   }
 
   sendOnWhatsApp() {

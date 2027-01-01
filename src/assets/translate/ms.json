@@ -189,6 +189,8 @@
     "releaseYes": "Kosongkan juzuk",
     "roundMoved": "Khatam baharu telah bermula, jadi perubahan pada juzuk {juz} tidak disimpan.",
     "roundMovedMine": "Khatam baharu telah bermula, jadi perubahan pada juzuk {juz} tidak disimpan. Juzuk anda dalam khatam ini: {mine}.",
+    "juzTaken": "Juzuk {juz} baru sahaja diambil oleh orang lain. Pilih juzuk lain.",
+    "readerChanged": "Juzuk {juz} kini milik orang lain, jadi perubahan anda tidak disimpan.",
     "isThisYourName": "Adakah nama anda ditulis begini dalam khatam?",
     "noJuzTitle": "Tiada juzuk atas nama “{name}” dalam khatam ini",
     "noJuzText": "Mungkin nama anda ditulis dengan cara lain.",

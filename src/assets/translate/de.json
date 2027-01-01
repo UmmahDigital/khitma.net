@@ -189,6 +189,8 @@
     "releaseYes": "Juz freigeben",
     "roundMoved": "Eine neue Khitma hat begonnen, daher wurde die Änderung an Juz {juz} nicht gespeichert.",
     "roundMovedMine": "Eine neue Khitma hat begonnen, daher wurde die Änderung an Juz {juz} nicht gespeichert. Dein Juz darin ist {mine}.",
+    "juzTaken": "Juz {juz} wurde gerade von jemand anderem genommen. Wähle einen anderen.",
+    "readerChanged": "Juz {juz} hat jetzt jemand anderes, daher wurde deine Änderung nicht gespeichert.",
     "isThisYourName": "Steht dein Name so in der Khitma?",
     "noJuzTitle": "In dieser Khitma gibt es keinen Juz unter dem Namen „{name}“",
     "noJuzText": "Vielleicht ist dein Name anders geschrieben.",

@@ -189,6 +189,8 @@
     "releaseYes": "Cüzü serbest bırak",
     "roundMoved": "Yeni bir hatim başladı, bu yüzden {juz}. cüzdeki değişiklik kaydedilmedi.",
     "roundMovedMine": "Yeni bir hatim başladı, bu yüzden {juz}. cüzdeki değişiklik kaydedilmedi. Bu hatimdeki cüzünüz: {mine}.",
+    "juzTaken": "{juz}. cüzü az önce başka biri aldı. Başka bir cüz seçin.",
+    "readerChanged": "{juz}. cüz artık başka birinde, bu yüzden değişikliğiniz kaydedilmedi.",
     "isThisYourName": "Adınız hatimde böyle mi yazılmış?",
     "noJuzTitle": "Bu hatimde “{name}” adına cüz yok",
     "noJuzText": "Adınız başka türlü yazılmış olabilir.",
